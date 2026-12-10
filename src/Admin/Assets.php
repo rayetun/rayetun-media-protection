@@ -71,6 +71,7 @@ final class Assets {
 				'restUrl'      => esc_url_raw( rest_url( 'markguard/v1' ) ),
 				'nonce'        => wp_create_nonce( 'wp_rest' ),
 				'adminUrl'     => esc_url_raw( admin_url( 'admin.php?page=rayetun-media-protection' ) ),
+				'docsUrl'      => 'https://media-protection.rayetun.com/docs/',
 				'supportUrl'   => 'https://wordpress.org/support/plugin/rayetun-media-protection/',
 				'version'      => MARKGUARD_VERSION,
 				'canAnalytics' => current_user_can( Capabilities::ANALYTICS ),

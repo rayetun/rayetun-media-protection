@@ -1,10 +1,11 @@
 /**
- * The rail: brand, the six screens, a light/dark switch and a Support link.
+ * The rail: brand, the six screens, a light/dark switch, and Documentation
+ * and Support links.
  */
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { Icon } from '@wordpress/components';
-import { help } from '@wordpress/icons';
+import { help, page } from '@wordpress/icons';
 import { ROUTES } from '../app/routes';
 import { isDarkNow, saveTheme } from '../app/theme';
 import BrandMark from './BrandMark';
@@ -67,6 +68,13 @@ export default function Sidebar( { current, onNavigate } ) {
 						{ dark ? __( 'Light mode', 'rayetun-media-protection' ) : __( 'Dark mode', 'rayetun-media-protection' ) }
 					</span>
 				</button>
+				{ data.docsUrl && (
+					<a className="mg-rail-btn" href={ data.docsUrl } target="_blank" rel="noreferrer">
+						<Icon icon={ page } size={ 17 } />
+						<span className="mg-rail-btn__label">{ __( 'Documentation', 'rayetun-media-protection' ) }</span>
+						<span className="screen-reader-text">{ __( '(opens in a new tab)', 'rayetun-media-protection' ) }</span>
+					</a>
+				) }
 				{ data.supportUrl && (
 					<a className="mg-rail-btn" href={ data.supportUrl } target="_blank" rel="noreferrer">
 						<Icon icon={ help } size={ 17 } />
