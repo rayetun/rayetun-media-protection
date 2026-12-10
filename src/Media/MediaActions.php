@@ -33,11 +33,22 @@ final class MediaActions {
 		add_filter( 'media_row_actions', [ $this, 'row_actions' ], 10, 2 );
 		add_filter( 'manage_media_columns', [ $this, 'add_column' ] );
 		add_action( 'manage_media_custom_column', [ $this, 'render_column' ], 10, 2 );
-		add_filter( 'attachment_fields_to_edit', [ $this, 'restore_field' ], 10, 2 );
+		add_filter( 'attachment_fields_to_edit', [ $this, 'attachment_fields' ], 10, 2 );
 		add_action( 'admin_post_' . self::PROTECT_ACTION, [ $this, 'handle_protect' ] );
 		add_action( 'admin_post_' . self::UNPROTECT_ACTION, [ $this, 'handle_unprotect' ] );
 		add_action( 'admin_post_' . self::RESTORE_ACTION, [ $this, 'handle_restore' ] );
 		add_action( 'admin_notices', [ $this, 'restore_notice' ] );
+	}
+
+	/** The "Protect" or "Unprotect" link for an attachment. */
+	private function protect_link( int $attachment_id, bool $protected ): string {
+		return sprintf(
+			'<a href="%1$s">%2$s</a>',
+			esc_url( $this->action_url( $protected ? self::UNPROTECT_ACTION : self::PROTECT_ACTION, $attachment_id ) ),
+			$protected
+				? esc_html__( 'Unprotect', 'rayetun-media-protection' )
+				: esc_html__( 'Protect with Media Protection', 'rayetun-media-protection' )
+		);
 	}
 
 	/** The "Restore original" link, or '' when there is nothing to restore. */
@@ -53,15 +64,32 @@ final class MediaActions {
 	}
 
 	/**
-	 * Show "Restore original" in the attachment details (grid view and the
-	 * edit screen) for uploads that were watermarked.
+	 * Protect / Unprotect, and Restore original for watermarked uploads, in
+	 * the attachment details (grid view and the edit screen). Row actions only
+	 * appear in list view.
 	 *
 	 * @param array<string, mixed> $fields
 	 * @param \WP_Post             $post
 	 * @return array<string, mixed>
 	 */
-	public function restore_field( array $fields, $post ): array {
-		$link = $this->restore_link( (int) $post->ID );
+	public function attachment_fields( array $fields, $post ): array {
+		if ( ! current_user_can( Capabilities::MANAGE ) ) {
+			return $fields;
+		}
+		$id        = (int) $post->ID;
+		$protected = null !== Plugin::instance()->protected_file_repository()->find_by_attachment( $id );
+
+		$fields['markguard_protection'] = [
+			'label' => __( 'Protection', 'rayetun-media-protection' ),
+			'input' => 'html',
+			'html'  => '<p style="margin-top:6px">'
+				. ( $protected
+					? esc_html__( 'Protected. Only sent through a checked download link.', 'rayetun-media-protection' )
+					: esc_html__( 'Not protected. Anyone with the file link can open it.', 'rayetun-media-protection' ) )
+				. '</p><p>' . $this->protect_link( $id, $protected ) . '</p>',
+		];
+
+		$link = $this->restore_link( $id );
 		if ( '' === $link ) {
 			return $fields;
 		}
@@ -130,19 +158,7 @@ final class MediaActions {
 		$repo      = Plugin::instance()->protected_file_repository();
 		$protected = null !== $repo->find_by_attachment( (int) $post->ID );
 
-		if ( $protected ) {
-			$actions['markguard_unprotect'] = sprintf(
-				'<a href="%s">%s</a>',
-				esc_url( $this->action_url( self::UNPROTECT_ACTION, (int) $post->ID ) ),
-				esc_html__( 'Unprotect', 'rayetun-media-protection' )
-			);
-		} else {
-			$actions['markguard_protect'] = sprintf(
-				'<a href="%s">%s</a>',
-				esc_url( $this->action_url( self::PROTECT_ACTION, (int) $post->ID ) ),
-				esc_html__( 'Protect with RayEtun Media Protection', 'rayetun-media-protection' )
-			);
-		}
+		$actions[ $protected ? 'markguard_unprotect' : 'markguard_protect' ] = $this->protect_link( (int) $post->ID, $protected );
 		$restore = $this->restore_link( (int) $post->ID );
 		if ( '' !== $restore ) {
 			$actions['markguard_restore'] = $restore;
