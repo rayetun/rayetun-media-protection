@@ -374,13 +374,20 @@ function rmp_demo_build( bool $public ): void {
 	$flags->set( \Rayetun\MarkGuard\Support\FeatureFlags::PROTECTED_WATERMARK, true );
 	update_user_meta( $admin_id, 'markguard_onboarding_dismissed', 1 );
 
-	// 7. The demo page, built from the plugin's own blocks.
+	// 7. Theme: the demo is designed for Ipsum, the default theme. The Live
+	//    Preview switches to it; a real site keeps the owner's choice.
+	if ( ! $public && 'ipsum' !== get_stylesheet() && wp_get_theme( 'ipsum' )->exists() ) {
+		switch_theme( 'ipsum' );
+	}
+
+	// 8. The demo page, built from the plugin's own blocks.
 	$page_id = rmp_demo_page( $public, $gallery_items, $download, $doc_ids['price-list'] ?? 0, $library, $members, $photo_ids, $https );
 
-	// 8. Site header, footer and logo.
+	// 9. Site header, footer, logo, font and styles.
 	rmp_demo_site_parts( $public, $https );
+	rmp_demo_css( $https );
 
-	// 9. Tidy up.
+	// 10. Tidy up.
 	foreach ( [ 'sample-page' => 'page', 'hello-world' => 'post' ] as $slug => $type ) {
 		$old = get_page_by_path( $slug, OBJECT, $type );
 		if ( $old ) {
@@ -400,13 +407,36 @@ function rmp_demo_build( bool $public ): void {
 			'_modified'      => gmdate( 'c' ),
 		]
 	);
-	if ( ! $public ) {
-		update_option( 'blogname', 'Media Protection Demo' );
-		update_option( 'blogdescription', 'Watermarks, private files and secure downloads' );
+	// Name the site, unless the owner already has (WordPress defaults only).
+	if ( ! $public || in_array( (string) get_option( 'blogname' ), [ '', 'My Blog', 'My WordPress Website', 'My WordPress Blog' ], true ) ) {
+		update_option( 'blogname', 'RayEtun Media Protection' );
+		update_option( 'blogdescription', 'Watermarks, private files and secure downloads for WordPress' );
 	}
 
 	update_option( 'rmp_demo_seeded', 1 );
 	wp_cache_flush();
+}
+
+/**
+ * Block markup for the page, header and footer. Built once in the block
+ * editor (so it matches core's own save output) and kept as files under
+ * markup/. The blueprint build embeds them as RMP_DEMO_MARKUP.
+ */
+function rmp_demo_markup( string $name ): string {
+	if ( defined( 'RMP_DEMO_MARKUP' ) ) {
+		$all = RMP_DEMO_MARKUP;
+		return (string) ( $all[ $name ] ?? '' );
+	}
+	$file = __DIR__ . '/markup/' . $name . '.html';
+	return is_readable( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore
+}
+
+/** Replace %TOKENS% in markup. Values are escaped for HTML. */
+function rmp_demo_fill( string $markup, array $values ): string {
+	foreach ( $values as $token => $value ) {
+		$markup = str_replace( '%' . $token . '%', esc_html( (string) $value ), $markup );
+	}
+	return $markup;
 }
 
 /**
@@ -418,128 +448,17 @@ function rmp_demo_build( bool $public ): void {
  * @param array<string, int>               $photo_ids
  */
 function rmp_demo_page( bool $public, array $gallery, array $download, int $download_att, array $library, int $members, array $photo_ids, callable $https ): int {
-	$markup = <<<'HTML'
-<!-- wp:group {"align":"full","className":"rmp-hero","layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignfull rmp-hero"><!-- wp:paragraph {"className":"rmp-eyebrow"} -->
-<p class="rmp-eyebrow">%EYEBROW%</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:heading {"level":1} -->
-<h1 class="wp-block-heading">Watermark your photos. Protect your files.</h1>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph {"className":"rmp-lead"} -->
-<p class="rmp-lead">%LEAD%</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:buttons -->
-<div class="wp-block-buttons"><!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="%CTA1_URL%">%CTA1_TEXT%</a></div>
-<!-- /wp:button -->
-
-<!-- wp:button {"className":"is-style-outline"} -->
-<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button" href="%CTA2_URL%">%CTA2_TEXT%</a></div>
-<!-- /wp:button --></div>
-<!-- /wp:buttons --></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"align":"full","className":"rmp-section","layout":{"type":"constrained","contentSize":"1100px"},"anchor":"gallery"} -->
-<div class="wp-block-group alignfull rmp-section" id="gallery"><!-- wp:heading -->
-<h2 class="wp-block-heading">A protected photo gallery</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>Click any photo. The large preview carries a watermark, so a screenshot or right-click save only gets the marked copy. The original download is for logged-in visitors. Use the filters to narrow the grid.</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:paragraph -->
-<p>%GALLERY%</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"align":"full","className":"rmp-section rmp-tint","layout":{"type":"constrained","contentSize":"1100px"},"anchor":"download"} -->
-<div class="wp-block-group alignfull rmp-section rmp-tint" id="download"><!-- wp:heading -->
-<h2 class="wp-block-heading">A download stamped with who took it</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>Download this sample price list. Every copy is stamped with the site name, the person who downloaded it and the date, so a shared copy can be traced back.</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:paragraph -->
-<p>%DOWNLOAD%</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"align":"full","className":"rmp-section","layout":{"type":"constrained","contentSize":"1100px"},"anchor":"library"} -->
-<div class="wp-block-group alignfull rmp-section" id="library"><!-- wp:heading -->
-<h2 class="wp-block-heading">A members-only file library</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>%LIBRARY_LEAD%</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:paragraph -->
-<p>%LIBRARY%</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"align":"full","className":"rmp-section rmp-tint","layout":{"type":"constrained","contentSize":"1100px"},"anchor":"features"} -->
-<div class="wp-block-group alignfull rmp-section rmp-tint" id="features"><!-- wp:heading -->
-<h2 class="wp-block-heading">Also in the plugin</h2>
-<!-- /wp:heading -->
-
-<!-- wp:list -->
-<ul class="wp-block-list"><!-- wp:list-item -->
-<li>Watermark every new image and PDF as you upload it, with an undo backup.</li>
-<!-- /wp:list-item -->
-
-<!-- wp:list-item -->
-<li>Keep PDFs, ZIPs and other files private, and share them with secure links that can expire.</li>
-<!-- /wp:list-item -->
-
-<!-- wp:list-item -->
-<li>Stamp each buyer’s email and order number on WooCommerce, Easy Digital Downloads and Download Monitor files.</li>
-<!-- /wp:list-item -->
-
-<!-- wp:list-item -->
-<li>Decide who can download: anyone with the link, logged-in users, certain roles, or a set number of downloads.</li>
-<!-- /wp:list-item -->
-
-<!-- wp:list-item -->
-<li>See downloads and blocked attempts day by day.</li>
-<!-- /wp:list-item --></ul>
-<!-- /wp:list --></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"align":"full","className":"rmp-cta","layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignfull rmp-cta"><!-- wp:heading -->
-<h2 class="wp-block-heading">Protect your own media in minutes</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>The guided setup asks what you want to do and switches on the right things.</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:buttons -->
-<div class="wp-block-buttons"><!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="%CTA3_URL%">%CTA3_TEXT%</a></div>
-<!-- /wp:button --></div>
-<!-- /wp:buttons -->
-
-<!-- wp:paragraph {"className":"rmp-note"} -->
-<p class="rmp-note">%NOTE%</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->
-HTML;
+	$markup = rmp_demo_markup( 'page' );
+	if ( '' === $markup ) {
+		return 0;
+	}
 
 	$page_id = wp_insert_post(
 		[
-			'post_type'   => 'page',
-			'post_title'  => 'Media Protection demo',
-			'post_name'   => 'media-protection-demo',
-			'post_status' => 'publish',
+			'post_type'    => 'page',
+			'post_title'   => 'RayEtun Media Protection demo',
+			'post_name'    => 'media-protection-demo',
+			'post_status'  => 'publish',
 			'post_content' => '',
 		]
 	);
@@ -547,86 +466,101 @@ HTML;
 		return 0;
 	}
 
+	$accent  = '#047857'; // 5.5:1 with white text.
 	$wporg   = 'https://wordpress.org/plugins/rayetun-media-protection/';
 	$preview = $wporg . '?preview=1';
 	$admin   = $https( admin_url( 'admin.php?page=rayetun-media-protection' ) );
 	$edit    = $https( admin_url( 'post.php?post=' . (int) $page_id . '&action=edit' ) );
 
+	$common = [
+		'LEAD'     => 'Watermark every photo and PDF you upload, keep files private, and share them with secure links that stamp who downloaded them. Everything on this page is built with the plugin’s own blocks.',
+		'TODAY'    => wp_date( 'j M Y' ),
+		'SITE'     => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
+		'HERO_ALT' => 'A crater lake in a forest, with a watermark in the bottom corner',
+	];
 	$text = $public
 		? [
-			'%EYEBROW%'      => 'Live demo · Built with RayEtun Media Protection',
-			'%LEAD%'         => 'Everything below is made with the plugin’s own blocks: a watermarked photo gallery, a download stamped with who took it, and a file library for members.',
-			'%CTA1_URL%'     => $wporg,
-			'%CTA1_TEXT%'    => 'Get the plugin',
-			'%CTA2_URL%'     => $preview,
-			'%CTA2_TEXT%'    => 'Try the dashboard',
-			'%CTA3_URL%'     => $wporg,
-			'%CTA3_TEXT%'    => 'Get the plugin',
-			'%LIBRARY_LEAD%' => 'These files are for logged-in members, so here you see “Log in to download”. That is what visitors see on your site until they log in.',
-			'%NOTE%'         => 'Want to see the settings? “Try the dashboard” opens a private test site in your browser. Nothing to install.',
+			'EYEBROW'      => 'Live demo · Built with RayEtun Media Protection',
+			'CTA1_TEXT'    => 'Get it free',
+			'CTA1_URL'     => $wporg,
+			'CTA2_TEXT'    => 'Try the Live Preview',
+			'CTA2_URL'     => $preview,
+			'CTA3_TEXT'    => 'Get it free',
+			'CTA3_URL'     => $wporg,
+			'CTA4_TEXT'    => 'Try the Live Preview',
+			'CTA4_URL'     => $preview,
+			'LIBRARY_LEAD' => 'Course notes, a press kit or client files: only logged-in members can download them. You are not logged in, so you see “Log in to download”, exactly what your visitors would see.',
+			'NOTE'         => 'The Live Preview opens a private test site in your browser, with the dashboard ready to try.',
 		]
 		: [
-			'%EYEBROW%'      => 'Live preview · You are logged in as an admin',
-			'%LEAD%'         => 'Everything below is made with the plugin’s own blocks: a watermarked photo gallery, a download stamped with who took it, and a file library for members.',
-			'%CTA1_URL%'     => $admin,
-			'%CTA1_TEXT%'    => 'Open the dashboard',
-			'%CTA2_URL%'     => $edit,
-			'%CTA2_TEXT%'    => 'Edit this page',
-			'%CTA3_URL%'     => $admin,
-			'%CTA3_TEXT%'    => 'Open the dashboard',
-			'%LIBRARY_LEAD%' => 'These files are for logged-in members. You are logged in, so the buttons download. A visitor who is not logged in sees “Log in to download” instead.',
-			'%NOTE%'         => 'This is a private test site in your browser. Nothing you change here is kept.',
+			'EYEBROW'      => 'Live Preview · You are logged in as an admin',
+			'CTA1_TEXT'    => 'Open the dashboard',
+			'CTA1_URL'     => $admin,
+			'CTA2_TEXT'    => 'Edit this page',
+			'CTA2_URL'     => $edit,
+			'CTA3_TEXT'    => 'Open the dashboard',
+			'CTA3_URL'     => $admin,
+			'CTA4_TEXT'    => 'Get it free',
+			'CTA4_URL'     => $wporg,
+			'LIBRARY_LEAD' => 'Course notes, a press kit or client files: only logged-in members can download them. You are logged in, so the buttons work. Visitors who are not logged in see “Log in to download”.',
+			'NOTE'         => 'This is a private test site in your browser. Nothing you change is kept.',
 		];
 
-	$gallery_block = rmp_demo_block(
-		'markguard/protected-gallery',
-		[
-			'items'  => $gallery,
-			'config' => [
-				'columns' => 3,
-				'gap'     => 14,
-				'radius'  => 10,
-				'filters' => [ 'enabled' => true, 'allLabel' => 'All' ],
-			],
-		]
-	);
-	$download_block = ! empty( $download['fileId'] )
-		? rmp_demo_block(
+	// Dynamic blocks replace their placeholder paragraphs.
+	$blocks = [
+		'GALLERY'  => rmp_demo_block(
+			'markguard/protected-gallery',
+			[
+				'items'  => $gallery,
+				'config' => [
+					'columns' => 3,
+					'gap'     => 16,
+					'radius'  => 14,
+					'accent'  => $accent,
+					'filters' => [ 'enabled' => true, 'allLabel' => 'All photos' ],
+				],
+			]
+		),
+		'DOWNLOAD' => ! empty( $download['fileId'] ) ? rmp_demo_block(
 			'markguard/protected-download',
 			[
 				'fileId'       => (int) $download['fileId'],
 				'attachmentId' => $download_att,
 				'policyId'     => -1,
 				'label'        => 'Download the price list',
+				'accent'       => $accent,
 				'inited'       => true,
 				'name'         => (string) $download['name'],
 				'size'         => (int) $download['size'],
 				'mime'         => (string) $download['mime'],
 			]
-		)
-		: '';
-	$library_block = $library
-		? rmp_demo_block(
+		) : '',
+		'LIBRARY'  => $library ? rmp_demo_block(
 			'markguard/protected-library',
 			[
 				'items'  => $library,
 				'config' => [
 					'columns'  => 2,
+					'gap'      => 14,
+					'accent'   => $accent,
 					'policyId' => $members,
-					'filters'  => [ 'enabled' => true, 'allLabel' => 'All' ],
+					'filters'  => [ 'enabled' => true, 'allLabel' => 'All files' ],
 				],
 				'inited' => true,
 			]
-		)
-		: '';
+		) : '',
+	];
+	foreach ( $blocks as $token => $block ) {
+		$markup = str_replace( "<!-- wp:paragraph -->\n<p>%" . $token . "%</p>\n<!-- /wp:paragraph -->", $block, $markup );
+	}
 
-	foreach ( [ '%GALLERY%' => $gallery_block, '%DOWNLOAD%' => $download_block, '%LIBRARY%' => $library_block ] as $ph => $block ) {
-		$markup = str_replace( "<!-- wp:paragraph -->\n<p>" . $ph . "</p>\n<!-- /wp:paragraph -->", $block, $markup );
-	}
-	foreach ( $text as $ph => $value ) {
-		$markup = str_replace( $ph, esc_html( $value ), $markup );
-	}
-	// URLs were escaped as text above; they contain only safe characters.
+	// Hero picture: the lake photo, shown as a "downloaded copy" with a mark.
+	$hero_id  = (int) ( $photo_ids['lake'] ?? ( $photo_ids ? reset( $photo_ids ) : 0 ) );
+	$hero_url = $hero_id > 0 ? (string) wp_get_attachment_image_url( $hero_id, 'large' ) : '';
+	$markup   = str_replace( '999999', (string) $hero_id, $markup );
+	$markup   = str_replace( '%HERO_IMG%', esc_url( '' !== $hero_url ? $https( $hero_url ) : '' ), $markup );
+
+	$markup = rmp_demo_fill( $markup, $common + $text );
 
 	wp_update_post(
 		[
@@ -634,54 +568,273 @@ HTML;
 			'post_content' => wp_slash( $markup ),
 		]
 	);
-	if ( 'twentytwentyfive' === get_stylesheet() ) {
+
+	// No visible page title: the hero carries the H1.
+	$theme = get_stylesheet();
+	if ( function_exists( 'get_block_template' ) && get_block_template( $theme . '//page-no-title' ) ) {
 		update_post_meta( $page_id, '_wp_page_template', 'page-no-title' );
 	}
-
-	// Hero photo and page styles.
-	$hero = isset( $photo_ids['pasture'] ) ? (string) wp_get_attachment_image_url( $photo_ids['pasture'], 'large' ) : '';
-	rmp_demo_css( '' !== $hero ? $https( $hero ) : '' );
 
 	return (int) $page_id;
 }
 
-/** Page and site styles, stored as Additional CSS. */
-function rmp_demo_css( string $hero ): void {
-	$bg  = '' !== $hero ? ', url("' . esc_url_raw( $hero ) . '") center / cover no-repeat' : '';
-	$css = <<<'CSS'
-.rmp-hero{background:linear-gradient(rgba(4,47,36,.78),rgba(4,47,36,.78))%BG%;background-color:#064e3b;color:#fff;padding:110px 24px 120px!important;margin-top:0!important;text-align:center}
-.rmp-hero h1{color:#fff;font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.1;max-width:820px;margin-inline:auto}
-.rmp-eyebrow{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 16px;font-size:.9rem;font-weight:600;letter-spacing:.02em}
-.rmp-lead{font-size:1.2rem;max-width:700px;margin-inline:auto;color:#ecfdf5}
-.rmp-hero .wp-block-buttons,.rmp-cta .wp-block-buttons{justify-content:center;gap:14px}
-.rmp-hero .wp-block-button__link,.rmp-cta .wp-block-button__link,.rmp-header .wp-block-button__link{background:#10b981;color:#022c22;border-radius:10px;font-weight:700;padding:.8em 1.5em}
-.rmp-hero .is-style-outline .wp-block-button__link{background:transparent;color:#fff;border:2px solid #fff}
-.rmp-hero .wp-block-button__link:hover,.rmp-cta .wp-block-button__link:hover{filter:brightness(1.08)}
-.rmp-section{padding:80px 24px!important;margin-top:0!important}
-.rmp-section h2,.rmp-cta h2{font-size:clamp(1.7rem,3vw,2.3rem);margin-bottom:.4em}
-.rmp-section>p{font-size:1.08rem;color:#334155}
-.rmp-tint{background:#ecfdf5}
-.rmp-section .wp-block-list{font-size:1.08rem;line-height:1.9;padding-left:1.2em}
-.rmp-section .wp-block-list li::marker{color:#059669}
-.rmp-cta{background:#064e3b;color:#ecfdf5;padding:80px 24px!important;margin-top:0!important;text-align:center}
-.rmp-cta h2{color:#fff}
-.rmp-note{font-size:.92rem;opacity:.85}
-.rmp-header{padding:14px 24px!important;border-bottom:1px solid #d1e7dd;background:#fff}
-.rmp-header .wp-block-site-title{font-weight:700;font-size:1.1rem}
-.rmp-header .wp-block-site-title a{text-decoration:none;color:#064e3b}
-.rmp-header .wp-block-navigation a{color:#064e3b;font-weight:600}
-.rmp-header .wp-block-button__link{background:#047857;color:#fff;padding:.55em 1.1em;font-size:.95rem}
-.rmp-footer{background:#022c22;color:#d1fae5;padding:56px 24px!important;margin-top:0!important}
-.rmp-footer a{color:#6ee7b7}
-.rmp-footer hr{border-color:rgba(209,250,229,.25);opacity:1}
-main.wp-block-group{margin-top:0!important}
-.home .wp-block-post-title,.home .entry-title{display:none}
-@media (max-width:600px){.rmp-hero{padding:72px 20px 80px!important}.rmp-section,.rmp-cta{padding:56px 20px!important}}
-CSS;
-	wp_update_custom_css_post( str_replace( '%BG%', $bg, $css ) );
+/** Copy the plugin's own Atkinson Hyperlegible Next font into uploads. Returns its URL. */
+function rmp_demo_font(): string {
+	$found = glob( MARKGUARD_DIR . '/build/fonts/atkinson-hyperlegible-next-latin*.woff2' );
+	if ( empty( $found ) ) {
+		return '';
+	}
+	$up  = wp_upload_dir();
+	$dir = trailingslashit( $up['basedir'] ) . 'rmp-demo';
+	wp_mkdir_p( $dir );
+	$dest = $dir . '/atkinson-hyperlegible-next.woff2';
+	if ( ! file_exists( $dest ) && ! @copy( $found[0], $dest ) ) { // phpcs:ignore
+		return '';
+	}
+	return trailingslashit( $up['baseurl'] ) . 'rmp-demo/atkinson-hyperlegible-next.woff2';
 }
 
-/** Replace the theme's placeholder header and footer, and set the site logo. */
+/** Page and site styles, stored as Additional CSS. */
+function rmp_demo_css( callable $https ): void {
+	$font = rmp_demo_font();
+	$face = '' !== $font
+		? '@font-face{font-family:"Atkinson Hyperlegible Next";font-style:normal;font-weight:200 800;font-display:swap;src:url("' . esc_url_raw( $https( $font ) ) . '") format("woff2")}'
+		: '';
+
+	$css = <<<'CSS'
+body{--rmp-font:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;--rmp-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--rmp-ink:#0a1f19;--rmp-ink-2:#3f554c;--rmp-night:#03140f;--rmp-night-2:#072b21;--rmp-emerald:#059669;--rmp-deep:#047857;--rmp-mint:#6ee7b7;--rmp-mint-2:#a7f3d0;--rmp-muted-night:#b6d6ca;--rmp-tint:#effaf5;--rmp-line:#d4e8df;--rmp-focus:#fbbf24;--rmp-grad:linear-gradient(100deg,#6ee7b7 0%,#34d399 38%,#2dd4bf 72%,#a7f3d0 100%);--rmp-btn:linear-gradient(135deg,#6ee7b7 0%,#34d399 45%,#10b981 100%)}
+body,h1,h2,h3,h4,h5,h6,.wp-element-button,.wp-block-button__link,button,input,select,textarea,.wp-block-site-title,.wp-block-navigation{font-family:var(--rmp-font)}
+body{color:var(--rmp-ink);-webkit-font-smoothing:antialiased}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--rmp-focus)!important;outline-offset:3px;border-radius:6px}
+
+/* Page frame: no gaps between header, sections and footer. */
+.home .wp-site-blocks>*,.home main.wp-block-group,.home .wp-block-post-content>*{margin-block-start:0!important;margin-block-end:0!important}
+.home main.wp-block-group{padding-top:0!important;padding-bottom:0!important}
+.home .wp-block-post-title,.home .entry-title{display:none}
+body.home,.home .wp-site-blocks{background:var(--rmp-night)}
+.home main.wp-block-group{background:#fff}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.rmp-section[id],.rmp-hero[id]{scroll-margin-top:72px}
+
+/* Header */
+header.wp-block-template-part{position:sticky;top:0;z-index:60}
+.admin-bar header.wp-block-template-part{top:32px}
+@media (max-width:782px){.admin-bar header.wp-block-template-part{top:46px}}
+@media (max-width:600px){.admin-bar header.wp-block-template-part{top:0}}
+.rmp-header{background:rgba(3,20,15,.86);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid rgba(110,231,183,.14);padding-top:14px!important;padding-bottom:14px!important;color:#fff}
+.rmp-header__row{gap:20px}
+.rmp-brand{gap:12px!important;min-width:0}
+.rmp-header .wp-block-site-logo img{border-radius:10px}
+.rmp-header .wp-block-site-title{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.rmp-header .wp-block-site-title a{color:#fff;text-decoration:none}
+.rmp-header__nav{gap:28px!important}
+.rmp-header .wp-block-navigation{font-size:.98rem;font-weight:600;gap:26px;color:#d7efe6}
+.rmp-header .wp-block-navigation a{color:#d7efe6;text-decoration:none}
+.rmp-header .wp-block-navigation a:hover{color:#fff}
+.rmp-header .wp-block-navigation__responsive-container.is-menu-open{background:var(--rmp-night)!important;color:#fff!important}
+.rmp-header .wp-block-navigation__responsive-container-open svg,.rmp-header .wp-block-navigation__responsive-container-close svg{fill:#fff}
+.rmp-header .wp-block-buttons{margin:0}
+.rmp-header .wp-block-button__link{padding:.6em 1.1em!important;font-size:.95rem!important}
+.rmp-header .wp-block-navigation__container{flex-wrap:nowrap}
+.rmp-header .wp-block-button__link{white-space:nowrap}
+@media (max-width:1024px){.rmp-header .wp-block-buttons{display:none}.rmp-header .wp-block-navigation,.rmp-header .wp-block-navigation__container{gap:18px}}
+@media (max-width:640px){.rmp-header .wp-block-site-title{font-size:.98rem}}
+
+/* Buttons */
+.rmp-actions{gap:14px!important}
+.rmp-btn-primary .wp-block-button__link{background:var(--rmp-btn)!important;color:#022c22!important;border:0!important;border-radius:12px!important;padding:.95em 1.5em;font-weight:800;letter-spacing:-.005em;box-shadow:0 12px 32px -12px rgba(16,185,129,.75),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .2s ease,box-shadow .2s ease}
+.rmp-btn-primary .wp-block-button__link:hover{transform:translateY(-1px);box-shadow:0 18px 40px -14px rgba(16,185,129,.9),inset 0 1px 0 rgba(255,255,255,.45)}
+.rmp-btn-ghost .wp-block-button__link{background:rgba(255,255,255,.04)!important;color:#fff!important;border:1.5px solid rgba(167,243,208,.38)!important;border-radius:12px!important;padding:.9em 1.45em;font-weight:700}
+.rmp-btn-ghost .wp-block-button__link:hover{background:rgba(255,255,255,.1)!important;border-color:rgba(167,243,208,.7)!important}
+
+/* Sections */
+.rmp-section{padding-top:clamp(4.5rem,9vw,7.5rem)!important;padding-bottom:clamp(4.5rem,9vw,7.5rem)!important;margin-top:0!important;margin-bottom:0!important;position:relative}
+.rmp-section>*+*{margin-top:clamp(2.5rem,5vw,3.75rem)!important}
+.rmp-section.is-tint{background:linear-gradient(180deg,#f3fbf7 0%,#e9f7f0 100%)}
+.rmp-section:not(.is-tint):not(.is-night):not(.rmp-proof-band)+.rmp-section:not(.is-tint):not(.is-night){border-top:1px solid var(--rmp-line)}
+.rmp-section.is-night{background:radial-gradient(60% 70% at 90% 0%,rgba(16,185,129,.22),transparent 60%),radial-gradient(50% 60% at 0% 100%,rgba(45,212,191,.14),transparent 60%),linear-gradient(180deg,var(--rmp-night) 0%,var(--rmp-night-2) 100%);color:#fff}
+.rmp-section h2{margin:0;font-size:clamp(2.1rem,1.3rem + 2.7vw,3.5rem);font-weight:800;line-height:1.04;letter-spacing:-.03em;color:inherit}
+.rmp-section h3{margin:0 0 .5rem;font-size:1.25rem;font-weight:800;letter-spacing:-.01em}
+.rmp-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem clamp(2rem,6vw,6rem);align-items:end}
+.rmp-head>*{margin:0!important}
+.rmp-head .rmp-kicker{grid-column:1}
+.rmp-head h2{grid-column:1;max-width:16ch}
+.rmp-head .rmp-lede{grid-column:2;grid-row:2}
+.rmp-kicker{display:inline-flex;align-items:center;gap:.6rem;font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rmp-deep)}
+.rmp-kicker::before{content:"";width:22px;height:2px;border-radius:2px;background:currentColor}
+.is-night .rmp-kicker{color:var(--rmp-mint)}
+.rmp-lede{max-width:44ch;font-size:clamp(1.06rem,1rem + .35vw,1.25rem);line-height:1.6;color:var(--rmp-ink-2)}
+.is-night .rmp-lede,.rmp-hero .rmp-lede{color:var(--rmp-muted-night)}
+.rmp-fine{margin:0;font-size:.92rem;color:var(--rmp-muted-night)}
+.rmp-grad{background:var(--rmp-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:860px){.rmp-head{grid-template-columns:minmax(0,1fr)}.rmp-head .rmp-lede{grid-column:1;grid-row:auto}}
+
+/* Hero */
+.rmp-hero{position:relative;overflow:hidden;padding-top:clamp(3.5rem,8vw,7rem)!important;padding-bottom:clamp(4rem,9vw,7.5rem)!important;margin-top:0!important;margin-bottom:0!important;color:#fff;background:radial-gradient(55% 70% at 85% 15%,rgba(16,185,129,.38),transparent 62%),radial-gradient(45% 60% at 5% 95%,rgba(45,212,191,.22),transparent 60%),linear-gradient(170deg,#02100c 0%,#04201a 55%,#06291f 100%)}
+.rmp-hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(167,243,208,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(167,243,208,.07) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(70% 70% at 60% 30%,#000 0%,transparent 75%);mask-image:radial-gradient(70% 70% at 60% 30%,#000 0%,transparent 75%);pointer-events:none}
+.rmp-hero>*{position:relative}
+.rmp-hero__cols{gap:clamp(2.5rem,6vw,5.5rem)!important;margin-top:0!important;margin-bottom:0!important}
+.rmp-hero__copy>*{margin-top:0!important}
+.rmp-eyebrow{display:inline-flex;align-items:center;gap:.55rem;margin:0 0 1.5rem!important;padding:.4rem .95rem .4rem .75rem;border:1px solid rgba(110,231,183,.3);border-radius:999px;background:rgba(16,185,129,.1);font-size:.9rem;font-weight:700;color:var(--rmp-mint-2)}
+.rmp-eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.22)}
+.rmp-hero h1{margin:0 0 1.5rem!important;max-width:13ch;font-size:clamp(2.75rem,1.3rem + 4.9vw,5.4rem);font-weight:800;line-height:.98;letter-spacing:-.04em;color:#fff}
+.rmp-hero .rmp-lede{max-width:40ch;margin:0 0 2.25rem!important;font-size:clamp(1.1rem,1rem + .45vw,1.35rem)}
+.rmp-hero .rmp-actions{margin:0 0 1.4rem!important}
+
+/* Hero device */
+.rmp-device{position:relative;padding:14px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(167,243,208,.22);box-shadow:0 60px 120px -40px rgba(0,0,0,.75),0 0 0 10px rgba(110,231,183,.05);transform:perspective(1600px) rotateY(-7deg) rotateX(3deg);transform-origin:left center}
+.rmp-device>*{margin:0!important}
+.rmp-device>*+*{margin-top:12px!important}
+.rmp-device__bar{padding:4px 6px 2px;align-items:center!important}
+.rmp-device__title{margin:0;font-weight:700;color:#fff;font-size:.95rem}
+.rmp-shot{container-type:inline-size;border-radius:16px;overflow:hidden;min-height:260px!important}
+.rmp-shot .wp-block-cover__inner-container{padding:0}
+.rmp-wm{margin:0!important;padding:14px 16px;text-wrap:balance;font-weight:800;font-size:clamp(.72rem,2.75cqi,.95rem);color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.55);letter-spacing:.01em}
+.rmp-checks{margin:0;padding:6px 8px 2px!important;list-style:none;background:#fff;border-radius:16px;color:var(--rmp-ink)}
+.rmp-checks li{position:relative;margin:0;padding:.72rem .6rem .72rem 2.3rem;border-top:1px solid var(--rmp-line);font-size:.97rem;line-height:1.4}
+.rmp-checks li:first-child{border-top:0}
+.rmp-checks li::before,.rmp-ticks li::before{content:"";position:absolute;left:.55rem;top:.78rem;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--rmp-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/.8rem no-repeat}
+.rmp-checks strong{color:var(--rmp-ink)}
+@media (max-width:781px){.rmp-device{transform:none}}
+@media (prefers-reduced-motion:reduce){.rmp-device{transform:none}.rmp-btn-primary .wp-block-button__link{transition:none}}
+
+/* Pills */
+.rmp-pill{margin:0!important;padding:.22rem .7rem;border-radius:999px;background:rgba(110,231,183,.16);color:var(--rmp-mint-2);font-size:.78rem;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.rmp-pill--ok::before{content:"● ";color:#34d399}
+
+/* Jump links */
+.rmp-jump{background:#fff;border-bottom:1px solid var(--rmp-line);padding-top:14px!important;padding-bottom:14px!important;margin-top:0!important;margin-bottom:0!important}
+.rmp-jump__links{margin:0;display:flex;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:.95rem}
+.rmp-jump__links::-webkit-scrollbar{display:none}
+.rmp-jump__links strong{margin-right:8px;color:var(--rmp-ink-2);font-weight:700}
+.rmp-jump__links a{padding:.42rem .9rem;border-radius:999px;border:1px solid var(--rmp-line);color:var(--rmp-ink);text-decoration:none;font-weight:600;transition:background .15s,border-color .15s}
+.rmp-jump__links a:hover{background:var(--rmp-tint);border-color:#a7dcc6}
+
+/* Proof row */
+.rmp-proof-band{padding-top:clamp(2.5rem,5vw,3.5rem)!important;padding-bottom:clamp(2.5rem,5vw,3.5rem)!important}
+.rmp-proof{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(1rem,3vw,2.5rem)}
+.rmp-proof>p{margin:0!important;padding-left:1.1rem;border-left:3px solid var(--rmp-mint);color:var(--rmp-ink-2);font-size:.98rem;line-height:1.45}
+.rmp-proof strong{display:block;margin-bottom:.25rem;font-size:clamp(1.5rem,1.2rem + 1vw,2.05rem);font-weight:800;letter-spacing:-.03em;color:var(--rmp-ink);line-height:1.1}
+@media (max-width:900px){.rmp-proof{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.rmp-proof{grid-template-columns:minmax(0,1fr)}}
+
+/* Window frames */
+.rmp-window{overflow:hidden;border:1px solid var(--rmp-line);border-radius:22px;background:#fff;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 50px 90px -50px rgba(4,47,36,.5),0 20px 40px -30px rgba(4,47,36,.25)}
+.rmp-window>*{margin:0!important}
+.rmp-window__bar{padding:.85rem 1.25rem;background:linear-gradient(180deg,#06291f,#03140f);color:#fff;align-items:center!important;justify-content:flex-start!important;gap:14px!important;flex-wrap:nowrap!important}
+.rmp-window__bar::before{content:"";flex:0 0 auto;width:11px;height:11px;margin-right:34px;border-radius:50%;background:#ff5f57;box-shadow:17px 0 0 #febc2e,34px 0 0 #28c840}
+.rmp-window__title{margin:0;font-weight:700;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rmp-window__bar .rmp-pill{margin-left:auto!important}
+.rmp-window__body{padding:clamp(1.1rem,3vw,2.25rem)}
+.rmp-window__body>*{margin-top:0!important}
+.rmp-window__body>*+*{margin-top:1.25rem!important}
+
+/* Ticks under the gallery */
+.rmp-ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem 2rem;margin-left:0!important;padding:0!important;list-style:none}
+.rmp-ticks li{position:relative;padding:.6rem 0 .6rem 2.3rem;color:var(--rmp-ink-2);line-height:1.45}
+.rmp-ticks li::before{left:0;top:.68rem}
+.rmp-ticks strong{color:var(--rmp-ink)}
+@media (max-width:760px){.rmp-ticks{grid-template-columns:minmax(0,1fr)}}
+
+/* Steps */
+.rmp-split{gap:clamp(2rem,5vw,4.5rem)!important}
+.rmp-steps{margin:0!important;padding:0!important;list-style:none;counter-reset:rmp}
+.rmp-steps li{position:relative;counter-increment:rmp;padding:0 0 2rem 4rem;color:var(--rmp-ink-2);line-height:1.55}
+.rmp-steps li:last-child{padding-bottom:0}
+.rmp-steps li::before{content:counter(rmp);position:absolute;left:0;top:-.1rem;width:2.7rem;height:2.7rem;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#065f46,#047857);color:#fff;font-weight:800;box-shadow:0 10px 24px -12px rgba(4,120,87,.8)}
+.rmp-steps li:not(:last-child)::after{content:"";position:absolute;left:1.33rem;top:2.9rem;bottom:.3rem;width:2px;background:linear-gradient(var(--rmp-mint),transparent)}
+.rmp-steps strong{display:block;margin-bottom:.2rem;font-size:1.18rem;color:var(--rmp-ink);letter-spacing:-.01em}
+.rmp-label{margin:0;font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--rmp-ink-2)}
+.rmp-stamp{margin-top:.5rem!important;padding:.9rem 1.1rem;border-radius:12px;background:var(--rmp-night);color:var(--rmp-mint-2);font-family:var(--rmp-mono);font-size:.92rem;overflow-wrap:anywhere}
+
+/* Night cards */
+.rmp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.5vw,1.5rem)}
+.rmp-card{position:relative;margin:0!important;padding:clamp(1.4rem,3vw,2rem);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(110,231,183,.16);overflow:hidden}
+.rmp-card::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--rmp-grad);opacity:.8}
+.rmp-card>*{margin:0!important}
+.rmp-card h3{margin-bottom:.6rem!important;color:#fff}
+.rmp-card p{color:var(--rmp-muted-night);line-height:1.55}
+@media (max-width:900px){.rmp-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* Features */
+.rmp-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.5vw,1.5rem)}
+.rmp-feature{margin:0!important;padding:clamp(1.4rem,3vw,2rem);border:1px solid var(--rmp-line);border-radius:20px;background:#fff;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.rmp-feature:hover{transform:translateY(-3px);border-color:#a7dcc6;box-shadow:0 30px 60px -40px rgba(4,47,36,.45)}
+.rmp-feature>*{margin:0!important}
+.rmp-feature::before{content:"";display:block;width:48px;height:48px;margin-bottom:1.2rem;border-radius:14px;background-repeat:no-repeat;background-position:center,center;background-size:24px,cover;box-shadow:0 12px 24px -14px rgba(4,120,87,.8)}
+.rmp-feature h3{margin-bottom:.5rem!important;color:var(--rmp-ink)}
+.rmp-feature p{color:var(--rmp-ink-2);line-height:1.55}
+@media (max-width:960px){.rmp-features{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.rmp-features{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.rmp-feature{transition:none}.rmp-feature:hover{transform:none}}
+
+/* Dashboard */
+.rmp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rmp-stat{margin:0!important;padding:1rem 1.15rem;border-radius:14px;background:var(--rmp-tint);border:1px solid var(--rmp-line);color:var(--rmp-ink-2);font-size:.92rem}
+.rmp-stat strong{display:block;font-size:clamp(1.6rem,1.3rem + 1vw,2.1rem);font-weight:800;letter-spacing:-.03em;color:var(--rmp-ink);line-height:1.1}
+.rmp-stat.is-warn strong{color:#b45309}
+@media (max-width:760px){.rmp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rmp-table{margin:0!important;overflow-x:auto}
+.rmp-table table{width:100%;border-collapse:collapse;font-size:.97rem;border:0}
+.rmp-table th,.rmp-table td{padding:.8rem .9rem;border:0;border-bottom:1px solid var(--rmp-line);text-align:left}
+.rmp-table thead{border:0}
+.rmp-table th{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rmp-ink-2);background:#f7fcf9}
+.rmp-table td:not(:first-child),.rmp-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.rmp-table td:first-child{font-weight:700;color:var(--rmp-ink);overflow-wrap:anywhere}
+.rmp-table tr:last-child td{border-bottom:0}
+@media (max-width:600px){.rmp-table th:nth-child(4),.rmp-table td:nth-child(4){display:none}.rmp-table th,.rmp-table td{padding:.7rem .5rem;font-size:.9rem}.rmp-table th{font-size:.72rem;letter-spacing:0;text-transform:none;padding-left:.3rem;padding-right:.3rem;white-space:nowrap;overflow-wrap:normal;word-break:normal}.rmp-table table{table-layout:fixed}.rmp-table th:first-child,.rmp-table td:first-child{width:44%;padding-left:.6rem}.rmp-table td:first-child{overflow-wrap:normal;word-break:normal}}
+
+.home .is-style-sticky-bottom{display:none}
+
+/* FAQ */
+.rmp-faq{max-width:880px}
+.rmp-qa{margin:0!important;border-bottom:1px solid var(--rmp-line);padding:0!important}
+.rmp-qa summary{list-style:none;cursor:pointer;position:relative;padding:1.35rem 3rem 1.35rem 0;font-size:clamp(1.08rem,1rem + .3vw,1.28rem);font-weight:800;letter-spacing:-.01em;color:var(--rmp-ink)}
+.rmp-qa summary::-webkit-details-marker{display:none}
+.rmp-qa summary::before,.rmp-qa summary::marker{content:none!important;display:none!important}
+.rmp-qa summary::after{content:"+";position:absolute;right:0;top:50%;transform:translateY(-50%);width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:var(--rmp-tint);color:var(--rmp-deep);font-size:1.3rem;font-weight:700;line-height:1}
+.rmp-qa[open] summary::after{content:"−"}
+.rmp-qa p{margin:0 0 1.4rem!important;max-width:64ch;color:var(--rmp-ink-2);line-height:1.65}
+
+/* Closing band */
+.rmp-cta h2{font-size:clamp(2.2rem,1.3rem + 3vw,3.9rem)}
+.rmp-cta .wp-block-columns{gap:clamp(2rem,5vw,4rem)!important;margin-top:0!important;margin-bottom:0!important}
+.rmp-cta .rmp-lede{margin:0 0 1.5rem!important}
+.rmp-cta .rmp-actions{margin:0 0 1.1rem!important}
+
+/* Footer */
+.rmp-footer{background:var(--rmp-night);color:var(--rmp-muted-night);padding-top:clamp(3rem,6vw,4.5rem)!important;padding-bottom:2.25rem!important;margin-top:0!important;margin-bottom:0!important;border-top:1px solid rgba(110,231,183,.14)}
+.rmp-footer__cols{gap:2rem!important;margin-top:0!important;margin-bottom:2.5rem!important}
+.rmp-footer__name{margin:0 0 .5rem!important;font-size:1.15rem;color:#fff}
+.rmp-footer__pitch{margin:0!important;max-width:44ch;line-height:1.6}
+.rmp-footer__links{margin:0!important;padding:0!important;list-style:none;display:grid;gap:.65rem}
+.rmp-footer a{color:#fff;text-decoration:none;font-weight:600}
+.rmp-footer a:hover{color:var(--rmp-mint);text-decoration:underline}
+.rmp-footer__note{margin:0!important;padding-top:1.5rem;border-top:1px solid rgba(110,231,183,.14);font-size:.88rem}
+
+/* The plugin's own blocks inside the frames */
+.rmp-window .mg-library__filter,.rmp-window .mg-gallery__filter{font-weight:600}
+CSS;
+
+	// Feature icons: white line icons on an emerald gradient tile.
+	$icons = [
+		'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+		'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+		'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+		'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6"/>',
+		'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+		'<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+	];
+	foreach ( $icons as $i => $paths ) {
+		$svg  = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" . $paths . '</svg>';
+		$css .= "\n.rmp-feature:nth-child(" . ( $i + 1 ) . ')::before{background-image:url("data:image/svg+xml,' . rawurlencode( $svg ) . '"),linear-gradient(135deg,#10b981,#047857 60%,#065f46)}';
+	}
+
+	wp_update_custom_css_post( $face . "\n" . $css );
+}
+
+/** Replace the theme's header and footer, set the logo, and add the section menu. */
 function rmp_demo_site_parts( bool $public, callable $https ): void {
 	// Logo: the plugin's own WordPress.org icon, with a GitHub fallback.
 	if ( ! get_option( 'site_logo' ) ) {
@@ -699,14 +852,14 @@ function rmp_demo_site_parts( bool $public, callable $https ): void {
 		}
 	}
 
-	$theme = get_stylesheet();
 	if ( ! wp_is_block_theme() ) {
 		return;
 	}
+	$theme = get_stylesheet();
 
 	// Section menu.
 	$links = '';
-	foreach ( [ 'gallery' => 'Gallery', 'download' => 'Download', 'library' => 'Library', 'features' => 'Features' ] as $anchor => $label ) {
+	foreach ( [ 'gallery' => 'Gallery', 'downloads' => 'Downloads', 'library' => 'Library', 'features' => 'Features', 'faq' => 'Questions' ] as $anchor => $label ) {
 		$links .= rmp_demo_block( 'core/navigation-link', [ 'label' => $label, 'url' => $https( home_url( '/#' . $anchor ) ), 'kind' => 'custom', 'isTopLevelLink' => true ] );
 	}
 	$nav = wp_insert_post(
@@ -718,54 +871,25 @@ function rmp_demo_site_parts( bool $public, callable $https ): void {
 		]
 	);
 
-	$header = <<<'HTML'
-<!-- wp:group {"align":"full","className":"rmp-header","layout":{"type":"constrained","contentSize":"1100px"}} -->
-<div class="wp-block-group alignfull rmp-header"><!-- wp:group {"layout":{"type":"flex","justifyContent":"space-between","flexWrap":"wrap"}} -->
-<div class="wp-block-group"><!-- wp:group {"style":{"spacing":{"blockGap":"12px"}},"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:site-logo {"width":40,"isLink":false} /-->
-
-<!-- wp:site-title {"level":0} /--></div>
-<!-- /wp:group -->
-
-<!-- wp:group {"style":{"spacing":{"blockGap":"28px"}},"layout":{"type":"flex","flexWrap":"wrap"}} -->
-<div class="wp-block-group"><!-- wp:navigation {"ref":%NAV_REF%} /-->
-
-<!-- wp:buttons -->
-<div class="wp-block-buttons"><!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://wordpress.org/plugins/rayetun-media-protection/">Get the plugin</a></div>
-<!-- /wp:button --></div>
-<!-- /wp:buttons --></div>
-<!-- /wp:group --></div>
-<!-- /wp:group --></div>
-<!-- /wp:group -->
-HTML;
-
-	$footer = <<<'HTML'
-<!-- wp:group {"align":"full","className":"rmp-footer","layout":{"type":"constrained","contentSize":"1100px"}} -->
-<div class="wp-block-group alignfull rmp-footer"><!-- wp:paragraph -->
-<p><strong>RayEtun Media Protection</strong>: watermarks, private files and secure downloads for WordPress.</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:paragraph {"className":"rmp-footer__links"} -->
-<p class="rmp-footer__links"><a href="https://wordpress.org/plugins/rayetun-media-protection/">Get the plugin</a> · <a href="%ALT_URL%">%ALT_TEXT%</a> · <a href="https://wordpress.org/support/plugin/rayetun-media-protection/">Support forum</a> · <a href="https://github.com/rayetun/rayetun-media-protection">GitHub</a></p>
-<!-- /wp:paragraph -->
-
-<!-- wp:separator {"className":"is-style-wide"} -->
-<hr class="wp-block-separator has-alpha-channel-opacity is-style-wide"/>
-<!-- /wp:separator -->
-
-<!-- wp:paragraph {"className":"rmp-note"} -->
-<p class="rmp-note">Photos are from the WordPress Photo Directory (CC0). The files, names and download numbers shown are samples.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->
-HTML;
-
-	$header = str_replace( '%NAV_REF%', (string) (int) $nav, $header );
-	$footer = $public
-		? str_replace( [ '%ALT_URL%', '%ALT_TEXT%' ], [ 'https://wordpress.org/plugins/rayetun-media-protection/?preview=1', 'Live Preview' ], $footer )
-		: str_replace( [ '%ALT_URL%', '%ALT_TEXT%' ], [ 'https://media-protection.rayetun.com/', 'See the live demo' ], $footer );
+	$wporg  = 'https://wordpress.org/plugins/rayetun-media-protection/';
+	$header = str_replace( '999998', (string) (int) $nav, rmp_demo_markup( 'header' ) );
+	$header = rmp_demo_fill(
+		$header,
+		$public
+			? [ 'HEADER_CTA_TEXT' => 'Get it free', 'HEADER_CTA_URL' => $wporg ]
+			: [ 'HEADER_CTA_TEXT' => 'Open the dashboard', 'HEADER_CTA_URL' => $https( admin_url( 'admin.php?page=rayetun-media-protection' ) ) ]
+	);
+	$footer = rmp_demo_fill(
+		rmp_demo_markup( 'footer' ),
+		$public
+			? [ 'ALT_URL' => $wporg . '?preview=1', 'ALT_TEXT' => 'Live Preview' ]
+			: [ 'ALT_URL' => 'https://media-protection.rayetun.com/', 'ALT_TEXT' => 'See the live demo' ]
+	);
 
 	foreach ( [ 'header' => $header, 'footer' => $footer ] as $area => $content ) {
+		if ( '' === $content ) {
+			continue;
+		}
 		$current = get_block_template( $theme . '//' . $area, 'wp_template_part' );
 		if ( $current && 'theme' !== $current->source ) {
 			continue; // The owner has customised it; leave it alone.

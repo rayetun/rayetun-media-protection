@@ -18,6 +18,14 @@ if ( '' === $code ) {
 	exit( 1 );
 }
 
+// Embed the block markup files (page, header, footer) as a constant: the
+// Playground runPHP step cannot read files that sit beside the seed.
+$markup = [];
+foreach ( [ 'page', 'header', 'footer' ] as $name ) {
+	$markup[ $name ] = (string) file_get_contents( $root . '/tools/demo-setup/markup/' . $name . '.html' );
+}
+$code = preg_replace( '/^<\?php\s*/', "<?php define( 'RMP_DEMO_MARKUP', " . var_export( $markup, true ) . " );\n", $code, 1 );
+
 $bp = [
 	'$schema'           => 'https://playground.wordpress.net/blueprint-schema.json',
 	'landingPage'       => '/',
@@ -28,11 +36,6 @@ $bp = [
 			'step'       => 'installPlugin',
 			'pluginData' => [ 'resource' => 'wordpress.org/plugins', 'slug' => 'rayetun-media-protection' ],
 			'options'    => [ 'activate' => true ],
-		],
-		[
-			'step'      => 'installTheme',
-			'themeData' => [ 'resource' => 'wordpress.org/themes', 'slug' => 'twentytwentyfive' ],
-			'options'   => [ 'activate' => true ],
 		],
 		[ 'step' => 'login', 'username' => 'admin' ],
 		[ 'step' => 'runPHP', 'code' => $code ],
