@@ -383,8 +383,12 @@ function rmp_demo_build( bool $public ): void {
 	// 8. The demo page, built from the plugin's own blocks.
 	$page_id = rmp_demo_page( $public, $gallery_items, $download, $doc_ids['price-list'] ?? 0, $library, $members, $photo_ids, $https );
 
+	// The documentation page. Its markup is not embedded in the blueprint (size
+	// limit), so the Live Preview links to the one on the public demo site.
+	$docs_url = rmp_demo_docs_page( $https );
+
 	// 9. Site header, footer, logo, font and styles.
-	rmp_demo_site_parts( $public, $https );
+	rmp_demo_site_parts( $public, $https, $docs_url );
 	rmp_demo_css( $https );
 
 	// 10. Tidy up.
@@ -578,6 +582,38 @@ function rmp_demo_page( bool $public, array $gallery, array $download, int $down
 	return (int) $page_id;
 }
 
+/**
+ * Create the documentation page at /docs/ when its markup is available.
+ * Returns its address, or the public demo's docs page when it is not.
+ */
+function rmp_demo_docs_page( callable $https ): string {
+	$fallback = 'https://media-protection.rayetun.com/docs/';
+	$markup   = rmp_demo_markup( 'docs' );
+	if ( '' === $markup ) {
+		return $fallback;
+	}
+	$existing = get_page_by_path( 'docs' );
+	if ( $existing ) {
+		return $https( (string) get_permalink( $existing ) );
+	}
+	$id = wp_insert_post(
+		[
+			'post_type'    => 'page',
+			'post_title'   => 'Documentation',
+			'post_name'    => 'docs',
+			'post_status'  => 'publish',
+			'post_content' => wp_slash( $markup ),
+		]
+	);
+	if ( ! $id || is_wp_error( $id ) ) {
+		return $fallback;
+	}
+	if ( function_exists( 'get_block_template' ) && get_block_template( get_stylesheet() . '//page-no-title' ) ) {
+		update_post_meta( $id, '_wp_page_template', 'page-no-title' );
+	}
+	return $https( (string) get_permalink( $id ) );
+}
+
 /** Copy the plugin's own Atkinson Hyperlegible Next font into uploads. Returns its URL. */
 function rmp_demo_font(): string {
 	$found = glob( MARKGUARD_DIR . '/build/fonts/atkinson-hyperlegible-next-latin*.woff2' );
@@ -608,11 +644,11 @@ body{color:var(--rmp-ink);-webkit-font-smoothing:antialiased}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--rmp-focus)!important;outline-offset:3px;border-radius:6px}
 
 /* Page frame: no gaps between header, sections and footer. */
-.home .wp-site-blocks>*,.home main.wp-block-group,.home .wp-block-post-content>*{margin-block-start:0!important;margin-block-end:0!important}
-.home main.wp-block-group{padding-top:0!important;padding-bottom:0!important}
-.home .wp-block-post-title,.home .entry-title{display:none}
-body.home,.home .wp-site-blocks{background:var(--rmp-night)}
-.home main.wp-block-group{background:#fff}
+:is(.home,.page-template-page-no-title) .wp-site-blocks>*,:is(.home,.page-template-page-no-title) main.wp-block-group,:is(.home,.page-template-page-no-title) .wp-block-post-content>*{margin-block-start:0!important;margin-block-end:0!important}
+:is(.home,.page-template-page-no-title) main.wp-block-group{padding-top:0!important;padding-bottom:0!important}
+:is(.home,.page-template-page-no-title) .wp-block-post-title,:is(.home,.page-template-page-no-title) .entry-title{display:none}
+body:is(.home,.page-template-page-no-title),:is(.home,.page-template-page-no-title) .wp-site-blocks{background:var(--rmp-night)}
+:is(.home,.page-template-page-no-title) main.wp-block-group{background:#fff}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .rmp-section[id],.rmp-hero[id]{scroll-margin-top:72px}
@@ -785,7 +821,7 @@ header.wp-block-template-part{position:sticky;top:0;z-index:60}
 .rmp-table tr:last-child td{border-bottom:0}
 @media (max-width:600px){.rmp-table th:nth-child(4),.rmp-table td:nth-child(4){display:none}.rmp-table th,.rmp-table td{padding:.7rem .5rem;font-size:.9rem}.rmp-table th{font-size:.72rem;letter-spacing:0;text-transform:none;padding-left:.3rem;padding-right:.3rem;white-space:nowrap;overflow-wrap:normal;word-break:normal}.rmp-table table{table-layout:fixed}.rmp-table th:first-child,.rmp-table td:first-child{width:44%;padding-left:.6rem}.rmp-table td:first-child{overflow-wrap:normal;word-break:normal}}
 
-.home .is-style-sticky-bottom{display:none}
+:is(.home,.page-template-page-no-title) .is-style-sticky-bottom{display:none}
 
 /* FAQ */
 .rmp-faq{max-width:880px}
@@ -815,6 +851,72 @@ header.wp-block-template-part{position:sticky;top:0;z-index:60}
 
 /* The plugin's own blocks inside the frames */
 .rmp-window .mg-library__filter,.rmp-window .mg-gallery__filter{font-weight:600}
+/* Documentation page */
+.rmp-docs-hero{padding-top:clamp(3rem,7vw,5.5rem)!important;padding-bottom:clamp(3rem,7vw,5rem)!important}
+body .rmp-hero.rmp-docs-hero>*{margin-top:0!important;margin-left:max(0px,calc((100% - 1180px) / 2))!important;margin-right:auto!important}
+.rmp-docs-hero h1{max-width:15ch}
+.rmp-docs-hero .rmp-lede{max-width:52ch;margin-bottom:1.75rem!important}
+.rmp-docs-meta{display:flex;flex-wrap:wrap;gap:10px;margin:0!important}
+.rmp-docs-meta span{padding:.38rem .85rem;border-radius:999px;border:1px solid rgba(167,243,208,.26);background:rgba(255,255,255,.05);color:var(--rmp-mint-2);font-size:.88rem;font-weight:700}
+.rmp-docs{padding-top:clamp(3rem,6vw,5rem)!important}
+.rmp-docs__cols{gap:clamp(2rem,5vw,4.5rem)!important;margin:0!important;align-items:flex-start!important}
+.rmp-docs__aside{position:sticky;top:96px;align-self:flex-start}
+.admin-bar .rmp-docs__aside{top:128px}
+.rmp-docs__aside>*{margin:0!important}
+.rmp-docs__toc-title{margin-bottom:.9rem!important;font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rmp-deep)}
+.rmp-toc{margin:0!important;padding:0!important;list-style:none;border-left:2px solid var(--rmp-line)}
+.rmp-toc li{margin:0;list-style:none}
+.rmp-toc li::marker{content:none}
+.rmp-toc a{display:block;margin-left:-2px;padding:.42rem 0 .42rem 1rem;border-left:2px solid transparent;color:var(--rmp-ink-2);text-decoration:none;font-weight:600;font-size:.96rem;line-height:1.35;transition:color .15s,border-color .15s}
+.rmp-toc a:hover{color:var(--rmp-ink);border-left-color:var(--rmp-emerald)}
+.rmp-docs__main{max-width:800px;min-width:0}
+.rmp-docs__main>*{margin-top:0!important}
+.rmp-docs-sec{scroll-margin-top:96px}
+.rmp-docs-sec+.rmp-docs-sec{margin-top:clamp(2.75rem,5vw,4rem)!important;padding-top:clamp(2.75rem,5vw,4rem);border-top:1px solid var(--rmp-line)}
+.rmp-docs-sec>*{margin-top:0!important;margin-bottom:0!important}
+.rmp-docs-sec>*+*{margin-top:1.1rem!important}
+.rmp-docs-sec h2{font-size:clamp(1.75rem,1.25rem + 1.6vw,2.4rem)!important;line-height:1.1!important;margin-bottom:.4rem!important}
+.rmp-docs-sec h3{margin-top:2.2rem!important;font-size:1.22rem}
+.rmp-docs-sec p,.rmp-docs-sec li{font-size:1.04rem;line-height:1.7;color:var(--rmp-ink-2)}
+.rmp-docs-sec strong{color:var(--rmp-ink)}
+.rmp-docs-sec a{color:var(--rmp-deep);font-weight:700;text-underline-offset:3px}
+.rmp-docs-sec code{padding:.12em .42em;border-radius:6px;background:var(--rmp-tint);border:1px solid var(--rmp-line);color:#065f46;font-family:var(--rmp-mono);font-size:.88em;overflow-wrap:anywhere}
+.rmp-docs-list{margin-left:0!important;padding-left:1.3rem!important}
+.rmp-docs-list li{margin:.35rem 0;padding-left:.2rem}
+.rmp-docs-list li::marker{color:var(--rmp-emerald)}
+.rmp-docs-steps{margin-left:0!important;padding:0!important;list-style:none;counter-reset:rmpd}
+.rmp-docs-steps li{position:relative;counter-increment:rmpd;margin:0;padding:.15rem 0 .85rem 2.6rem}
+.rmp-docs-steps li:last-child{padding-bottom:0}
+.rmp-docs-steps li::before{content:counter(rmpd);position:absolute;left:0;top:.2rem;width:1.75rem;height:1.75rem;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#065f46,#047857);color:#fff;font-size:.88rem;font-weight:800}
+.rmp-docs-table{margin-left:0!important;margin-right:0!important;overflow-x:auto;border:1px solid var(--rmp-line);border-radius:16px;background:#fff}
+.rmp-docs-table table{width:100%;border-collapse:collapse;border:0;font-size:.98rem}
+.rmp-docs-table th,.rmp-docs-table td{padding:.85rem 1rem;border:0;border-bottom:1px solid var(--rmp-line);text-align:left;vertical-align:top;line-height:1.55}
+.rmp-docs-table thead{border:0}
+.rmp-docs-table th{background:#f5fbf8;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rmp-ink-2)}
+.rmp-docs-table td{color:var(--rmp-ink-2)}
+.rmp-docs-table td:first-child{width:34%;color:var(--rmp-ink)}
+.rmp-docs-table tr:last-child td{border-bottom:0}
+.rmp-note{position:relative;padding:1rem 1.15rem 1rem 3.1rem;border-radius:14px;background:var(--rmp-tint);border:1px solid #bfe5d4}
+.rmp-note::before{content:"i";position:absolute;left:1rem;top:1.05rem;width:1.35rem;height:1.35rem;display:grid;place-items:center;border-radius:50%;background:var(--rmp-deep);color:#fff;font-size:.8rem;font-weight:800;font-family:Georgia,serif;font-style:italic}
+.rmp-note--warn{background:#fffbeb;border-color:#fcd9a0}
+.rmp-note--warn::before{content:"!";background:#b45309;font-family:var(--rmp-font);font-style:normal}
+.rmp-code{margin-left:0!important;margin-right:0!important;padding:1.1rem 1.25rem!important;border:0!important;border-radius:14px;background:var(--rmp-night)!important;color:var(--rmp-mint-2)!important;font-family:var(--rmp-mono)!important;font-size:.92rem!important;line-height:1.6;overflow-x:auto;white-space:pre}
+.rmp-code code{padding:0;border:0;background:none;color:inherit;font-size:inherit;overflow-wrap:normal}
+.rmp-docs-faq{max-width:none}
+@media (max-width:781px){
+.rmp-docs__aside{position:static}
+.rmp-toc{display:flex;flex-wrap:wrap;gap:8px;border-left:0}
+.rmp-toc a{margin:0;padding:.38rem .8rem;border:1px solid var(--rmp-line);border-radius:999px;font-size:.9rem}
+.rmp-toc a:hover{border-color:#a7dcc6;background:var(--rmp-tint)}
+.rmp-docs-table td:first-child{width:38%}
+}
+@media (max-width:560px){
+.rmp-docs-table thead{display:none}
+.rmp-docs-table tr{display:block;padding:.85rem 1rem;border-bottom:1px solid var(--rmp-line)}
+.rmp-docs-table tr:last-child{border-bottom:0}
+.rmp-docs-table td{display:block;padding:0;border:0}
+.rmp-docs-table td:first-child{margin-bottom:.3rem}
+}
 CSS;
 
 	// Feature icons: white line icons on an emerald gradient tile.
@@ -847,7 +949,7 @@ CSS;
 }
 
 /** Replace the theme's header and footer, set the logo, and add the section menu. */
-function rmp_demo_site_parts( bool $public, callable $https ): void {
+function rmp_demo_site_parts( bool $public, callable $https, string $docs_url ): void {
 	// Logo: the plugin's own WordPress.org icon, with a GitHub fallback.
 	if ( ! get_option( 'site_logo' ) ) {
 		foreach ( [ 'https://ps.w.org/rayetun-media-protection/assets/icon-256x256.png', 'https://raw.githubusercontent.com/rayetun/rayetun-media-protection/main/.wordpress-org/icon-256x256.png' ] as $url ) {
@@ -871,9 +973,10 @@ function rmp_demo_site_parts( bool $public, callable $https ): void {
 
 	// Section menu.
 	$links = '';
-	foreach ( [ 'gallery' => 'Gallery', 'downloads' => 'Downloads', 'library' => 'Library', 'features' => 'Features', 'faq' => 'Questions' ] as $anchor => $label ) {
+	foreach ( [ 'gallery' => 'Gallery', 'downloads' => 'Downloads', 'library' => 'Library', 'features' => 'Features' ] as $anchor => $label ) {
 		$links .= rmp_demo_block( 'core/navigation-link', [ 'label' => $label, 'url' => $https( home_url( '/#' . $anchor ) ), 'kind' => 'custom', 'isTopLevelLink' => true ] );
 	}
+	$links .= rmp_demo_block( 'core/navigation-link', [ 'label' => 'Docs', 'url' => $docs_url, 'kind' => 'custom', 'isTopLevelLink' => true ] );
 	$nav = wp_insert_post(
 		[
 			'post_type'    => 'wp_navigation',
@@ -893,9 +996,10 @@ function rmp_demo_site_parts( bool $public, callable $https ): void {
 	);
 	$footer = rmp_demo_fill(
 		rmp_demo_markup( 'footer' ),
-		$public
+		( $public
 			? [ 'ALT_URL' => $wporg . '?preview=1', 'ALT_TEXT' => 'Live Preview' ]
-			: [ 'ALT_URL' => 'https://media-protection.rayetun.com/', 'ALT_TEXT' => 'See the live demo' ]
+			: [ 'ALT_URL' => 'https://media-protection.rayetun.com/', 'ALT_TEXT' => 'See the live demo' ] )
+		+ [ 'DOCS_URL' => $docs_url ]
 	);
 
 	foreach ( [ 'header' => $header, 'footer' => $footer ] as $area => $content ) {

@@ -10,7 +10,15 @@
 
 $root = dirname( __DIR__ );
 $seed = $root . '/tools/demo-setup/seed.php';
-$out  = $root . '/.wordpress-org/blueprints/blueprint.json';
+// --with-docs embeds the docs page too, for local testing only: it pushes the
+// file past the 100 KB limit, so it must be written somewhere else (--out=).
+$opts = getopt( '', [ 'with-docs', 'out:' ] );
+$out  = $opts['out'] ?? $root . '/.wordpress-org/blueprints/blueprint.json';
+$docs = isset( $opts['with-docs'] );
+if ( $docs && ! isset( $opts['out'] ) ) {
+	fwrite( STDERR, "--with-docs needs --out=<path>, so the real blueprint is never replaced.\n" );
+	exit( 1 );
+}
 
 $code = php_strip_whitespace( $seed );
 if ( '' === $code ) {
@@ -21,7 +29,7 @@ if ( '' === $code ) {
 // Embed the block markup files (page, header, footer) as a constant: the
 // Playground runPHP step cannot read files that sit beside the seed.
 $markup = [];
-foreach ( [ 'page', 'header', 'footer' ] as $name ) {
+foreach ( $docs ? [ 'page', 'header', 'footer', 'docs' ] : [ 'page', 'header', 'footer' ] as $name ) {
 	$markup[ $name ] = (string) file_get_contents( $root . '/tools/demo-setup/markup/' . $name . '.html' );
 }
 $code = preg_replace( '/^<\?php\s*/', "<?php define( 'RMP_DEMO_MARKUP', " . var_export( $markup, true ) . " );\n", $code, 1 );
@@ -46,7 +54,7 @@ $json  = json_encode( $bp, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNE
 $bytes = strlen( $json );
 $limit = 102400;
 printf( "blueprint.json: %d bytes (%.1f%% of the 100 KB limit)\n", $bytes, 100 * $bytes / $limit );
-if ( $bytes > $limit ) {
+if ( $bytes > $limit && ! $docs ) {
 	fwrite( STDERR, "Too big: WordPress.org would silently drop it. Not written.\n" );
 	exit( 1 );
 }

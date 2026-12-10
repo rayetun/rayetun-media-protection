@@ -308,7 +308,7 @@
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p>Text or logo marks on every new image and PDF, with a clean backup you can restore.</p>
+<p>Text or logo marks on every new image and PDF. The untouched original is kept in private storage.</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
@@ -318,7 +318,7 @@
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p>Files are kept out of public folders where your server allows, so a guessed link finds nothing.</p>
+<p>Files sit in a private folder under random names, and are only sent through a checked link.</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
@@ -434,7 +434,7 @@
 <!-- wp:group {"className":"rmp-faq","layout":{"type":"default"}} -->
 <div class="wp-block-group rmp-faq"><!-- wp:details {"className":"rmp-qa"} -->
 <details class="wp-block-details rmp-qa"><summary>Does it change my original files?</summary><!-- wp:paragraph -->
-<p>Uploads are watermarked on a copy, and a clean backup is kept so you can restore it. Gallery originals and protected files are never altered.</p>
+<p>When a new upload is watermarked, the untouched original is first copied into private storage. Protected files are never changed: each download is stamped on the fly.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 
@@ -446,7 +446,7 @@
 
 <!-- wp:details {"className":"rmp-qa"} -->
 <details class="wp-block-details rmp-qa"><summary>Where are protected files kept?</summary><!-- wp:paragraph -->
-<p>Outside your public uploads folder when the server allows it, with a blocking rule as a fallback. Files are only sent through a signed, checked link.</p>
+<p>In a private folder inside your uploads, under random names, with a rule that blocks direct visits. On Nginx you add one short rule, shown in the docs. Files are only sent through a signed, checked link.</p>
 <!-- /wp:paragraph --></details>
 <!-- /wp:details -->
 
