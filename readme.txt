@@ -189,7 +189,12 @@ Yes. Every admin screen is designed to WCAG 2.2 Level AA — keyboard operable, 
 
 = ♻️ What happens if I uninstall RayEtun Media Protection? =
 
-Everything is removed cleanly: the three RayEtun Media Protection database tables, all plugin options, custom capabilities, scheduled cron events, and the protected-uploads directory. Your original media, posts, and pages are never touched.
+Everything the plugin added is removed: its three database tables, all plugin options, custom capabilities, scheduled cron events, and the private files folder (`wp-content/uploads/markguard-protected/`). Your posts, pages and ordinary Media Library files are not touched.
+
+That private folder holds the clean originals of watermarked uploads and the files you protected, so before you delete the plugin, bring back anything you want to keep:
+
+* **Watermarked uploads:** choose **Restore original** in Media → Library. Once the plugin is deleted, only the watermarked versions remain.
+* **Protected files:** choose **Unprotect** in Media → Library to move them back to their normal place. Files that are still protected are deleted with the folder.
 
 = 💬 Get Support =
 
