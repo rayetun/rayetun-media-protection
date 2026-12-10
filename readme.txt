@@ -21,6 +21,8 @@ Use it to watermark product photos so they stay branded when shared, stamp PDFs 
 
 It is built the modern WordPress way — on the REST API, the block editor, `@wordpress/components`, and standard WordPress hooks. There is no jQuery on visitor pages and no external framework runtime.
 
+See it working on the [live demo](https://media-protection.rayetun.com/), and read the [documentation](https://media-protection.rayetun.com/docs/) for a step-by-step guide to every screen.
+
 = How RayEtun Media Protection is organized =
 
 * **Clearly labeled** — every feature description says what it does and what it does not do. Deterrent scripts are labeled as deterrents in the settings, next to a note that no browser-side script can prevent a determined user from copying media.
@@ -215,9 +217,12 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 * New: every Dashboard switch shows whether it is working right now, with a one-click fix when it is not.
 * Improved: simpler menu with six screens. Download rules now live on Protected Files (**Who can download** tab) and store settings on Settings (**Store** tab). Old links still work.
 * New: **Restore original** in Media → Library puts back the clean original of an image or PDF that was watermarked on upload, and rebuilds its sizes.
+* New: online documentation, linked from the plugin's sidebar.
+* Improved: Protect, Unprotect and Restore original are also in each file's attachment details, so they work in the Media Library grid view as well as list view.
 * Improved: plain-language labels and help text throughout, and confirmation dialogs that explain what will happen before anything you might not expect.
 * Improved: refreshed admin design using the Atkinson Hyperlegible Next typeface, with clearer cards, fields and checklists, and readable headings and tabs in dark mode.
 * Improved: a light/dark switch in the sidebar.
+* Improved: the plugin's screens stay in place beside the WordPress menu, and only the main content scrolls.
 * Improved: text watermarks use a bundled font (Atkinson Hyperlegible Next Bold), so they look the same on every host instead of depending on fonts installed on the server.
 * Improved: the File Library and Download blocks stack neatly on phones.
 * Fixed: on hosts without Imagick, text watermarks no longer get a dark box behind them.
@@ -225,6 +230,7 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 * Fixed: block stylesheets now carry the plugin version, so browsers pick up style fixes after an update.
 * Fixed: the clean originals kept for watermarked uploads now have random file names, and earlier ones are renamed automatically, so they cannot be guessed on servers that ignore the folder's rules (such as Nginx).
 * Fixed: deleting a file from the Media Library now also deletes its clean original.
+* Fixed: on WordPress 7.2, Settings tabs no longer turn white when hovered in dark mode.
 
 = 1.0.0 =
 * Initial release of RayEtun Media Protection.
@@ -243,7 +249,7 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 == Upgrade Notice ==
 
 = 1.1.0 =
-Guided setup, watermarked secure downloads, one default watermark, a simpler six-screen menu and a refreshed, easier admin.
+Guided setup, watermarked secure downloads, one default watermark, Restore original for watermarked uploads, a simpler six-screen menu and a refreshed, easier admin.
 
 = 1.0.0 =
 Initial release of RayEtun Media Protection.
