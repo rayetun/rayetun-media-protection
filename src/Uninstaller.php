@@ -39,10 +39,12 @@ final class Uninstaller {
 		delete_option( 'markguard_download_defaults' );
 		delete_option( 'markguard_library_defaults' );
 		delete_option( 'markguard_log_retention_days' );
+		delete_option( 'markguard_backups_renamed' );
 
 		delete_metadata( 'user', 0, 'markguard_onboarding_dismissed', '', true );
 		delete_metadata( 'user', 0, 'markguard_theme', '', true );
 		delete_metadata( 'post', 0, '_markguard_clean_file_id', '', true );
+		delete_metadata( 'post', 0, '_markguard_original_backup', '', true );
 
 		Capabilities::remove();
 

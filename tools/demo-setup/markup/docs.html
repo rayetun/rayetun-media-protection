@@ -214,6 +214,10 @@
 
 <!-- wp:paragraph -->
 <p>When a new upload is watermarked, the untouched original is first copied into private storage, and the watermarked version takes its place in the Media Library. The private copy is what approved people receive when they download an original from a gallery or with the original-download button (see <a href="#originals">Original downloads</a>).</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>To undo the watermark on a file, open <strong>Media → Library</strong> and choose <strong>Restore original</strong> under the file, or in its attachment details. The clean original goes back in place, and its image sizes are rebuilt from it. After that the file is no longer watermarked, and no separate private copy is kept.</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
@@ -301,7 +305,7 @@
 <!-- /wp:code -->
 
 <!-- wp:paragraph {"className":"rmp-note rmp-note\u002d\u002dwarn"} -->
-<p class="rmp-note rmp-note--warn">Without that rule on Nginx, your protected files are hard to find because of their random names, but the clean originals of watermarked uploads are not. Add the rule before you rely on watermarks.</p>
+<p class="rmp-note rmp-note--warn">Without that rule on Nginx, your protected files and the clean originals of watermarked uploads are only hidden by their random names. Anyone who has the exact link can still open them. Add the rule so the folder is closed.</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading {"level":3} -->

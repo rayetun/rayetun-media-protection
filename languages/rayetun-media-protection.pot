@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T08:43:29+00:00\n"
+"POT-Creation-Date: 2026-12-10T13:04:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: rayetun-media-protection\n"
@@ -40,7 +40,7 @@ msgid "https://rayetun.com"
 msgstr ""
 
 #: src/Admin/Menu.php:29
-#: src/Media/MediaActions.php:70
+#: src/Media/MediaActions.php:158
 #: src/Storage/Handler.php:185
 #: build/index.js:18
 msgid "RayEtun Media Protection"
@@ -405,23 +405,65 @@ msgstr ""
 msgid "Grid"
 msgstr ""
 
-#: src/Media/MediaActions.php:53
-msgid "Unprotect"
+#: src/Media/MediaActions.php:51
+msgid "Restore original"
 msgstr ""
 
-#: src/Media/MediaActions.php:59
-msgid "Protect with RayEtun Media Protection"
+#: src/Media/MediaActions.php:69
+msgid "Watermark"
 msgstr ""
 
-#: src/Media/MediaActions.php:80
-msgid "Protected"
+#: src/Media/MediaActions.php:71
+msgid "Watermarked on upload. The original is kept in private storage."
 msgstr ""
 
-#: src/Media/MediaActions.php:82
-msgid "—"
+#: src/Media/MediaActions.php:87
+#: src/Media/MediaActions.php:95
+msgid "Restore the original?"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Media/MediaActions.php:90
+#, php-format
+msgid "“%s” goes back to how it was uploaded, without the watermark. Its image sizes are rebuilt from the original. This cannot be undone."
+msgstr ""
+
+#: src/Media/MediaActions.php:93
+msgid "Yes, restore the original"
+msgstr ""
+
+#: src/Media/MediaActions.php:94
+#: build/index.js:1
+#: build/index.js:4
+#: build/index.js:10
+msgid "Cancel"
+msgstr ""
+
+#: src/Media/MediaActions.php:116
+msgid "The original is back, without the watermark."
+msgstr ""
+
+#: src/Media/MediaActions.php:117
+msgid "The original could not be restored. It may have been removed, or the uploads folder is not writable."
 msgstr ""
 
 #: src/Media/MediaActions.php:137
+msgid "Unprotect"
+msgstr ""
+
+#: src/Media/MediaActions.php:143
+msgid "Protect with RayEtun Media Protection"
+msgstr ""
+
+#: src/Media/MediaActions.php:168
+msgid "Protected"
+msgstr ""
+
+#: src/Media/MediaActions.php:170
+msgid "—"
+msgstr ""
+
+#: src/Media/MediaActions.php:225
 msgid "You are not allowed to do that."
 msgstr ""
 
@@ -819,12 +861,6 @@ msgid "Skip for now"
 msgstr ""
 
 #: build/index.js:1
-#: build/index.js:4
-#: build/index.js:10
-msgid "Cancel"
-msgstr ""
-
-#: build/index.js:1
 msgid "Continue"
 msgstr ""
 
@@ -899,7 +935,7 @@ msgid "Watermark new uploads"
 msgstr ""
 
 #: build/index.js:4
-msgid "Every image and PDF you add to the Media Library gets your watermark. The original is backed up so you can undo it."
+msgid "Every image and PDF you add to the Media Library gets your watermark. The original is kept, so you can restore it from the Media Library."
 msgstr ""
 
 #: build/index.js:4

@@ -147,7 +147,7 @@ It prevents casual copying and direct-URL access, and it makes shared copies tra
 
 = 🖼️ Does watermarking degrade my images? =
 
-No. Originals are backed up before watermarking, so you can restore or re-watermark at any time. Watermarks are applied to the visible copies; the backup stays untouched.
+No. Before an upload is watermarked, the untouched original is kept in private storage. To put it back, open **Media → Library** and choose **Restore original** under the file; its image sizes are rebuilt from the original.
 
 = 📄 What PDF library does RayEtun Media Protection use? =
 
@@ -163,7 +163,7 @@ WooCommerce, Easy Digital Downloads, and Download Monitor are supported out of t
 
 = 🔐 Where are protected files stored? =
 
-Outside the webroot where the server allows it, otherwise inside a protected folder within `wp-content/uploads/` with a strict `.htaccess` rule that blocks direct URL access. Either way, the only route to a protected file is through RayEtun Media Protection's serve handler, which validates access on every request.
+In a private folder, `wp-content/uploads/markguard-protected/`, under random file names. The plugin adds rules that block direct visits on Apache, LiteSpeed and IIS. Nginx ignores those rules, so on Nginx add `location ^~ /wp-content/uploads/markguard-protected/ { deny all; }` to your server block. Files are only sent through RayEtun Media Protection's download handler, which checks access on every request.
 
 = 🧱 How do the Protected Gallery and download blocks work? =
 
@@ -214,6 +214,7 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 * New: details that only exist on a download (email, order number, IP) are left out automatically when a watermark is stamped on an upload, so one design works everywhere.
 * New: every Dashboard switch shows whether it is working right now, with a one-click fix when it is not.
 * Improved: simpler menu with six screens. Download rules now live on Protected Files (**Who can download** tab) and store settings on Settings (**Store** tab). Old links still work.
+* New: **Restore original** in Media → Library puts back the clean original of an image or PDF that was watermarked on upload, and rebuilds its sizes.
 * Improved: plain-language labels and help text throughout, and confirmation dialogs that explain what will happen before anything you might not expect.
 * Improved: refreshed admin design using the Atkinson Hyperlegible Next typeface, with clearer cards, fields and checklists, and readable headings and tabs in dark mode.
 * Improved: a light/dark switch in the sidebar.
@@ -222,6 +223,8 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 * Fixed: on hosts without Imagick, text watermarks no longer get a dark box behind them.
 * Fixed: when Imagick cannot draw text (no fonts on the server), watermarking now falls back to GD instead of failing.
 * Fixed: block stylesheets now carry the plugin version, so browsers pick up style fixes after an update.
+* Fixed: the clean originals kept for watermarked uploads now have random file names, and earlier ones are renamed automatically, so they cannot be guessed on servers that ignore the folder's rules (such as Nginx).
+* Fixed: deleting a file from the Media Library now also deletes its clean original.
 
 = 1.0.0 =
 * Initial release of RayEtun Media Protection.

@@ -87,7 +87,7 @@ const FEATURES = [
 	{
 		key: 'autoWatermark',
 		title: __( 'Watermark new uploads', 'rayetun-media-protection' ),
-		description: __( 'Every image and PDF you add to the Media Library gets your watermark. The original is backed up so you can undo it.', 'rayetun-media-protection' ),
+		description: __( 'Every image and PDF you add to the Media Library gets your watermark. The original is kept, so you can restore it from the Media Library.', 'rayetun-media-protection' ),
 	},
 	{
 		key: 'protectedWatermark',

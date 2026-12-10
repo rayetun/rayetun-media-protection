@@ -4,8 +4,8 @@
  *
  * On `add_attachment`:
  *  - Auto-watermark: images and PDFs get the default upload preset applied
- *    in place. The original is copied to a backups directory first, so the
- *    watermark is reversible.
+ *    in place. The original is copied to private storage first (see
+ *    OriginalBackup), so the watermark can be undone from the Media Library.
  *  - Auto-protect: non-image downloadables (PDF, ZIP, …) are moved into
  *    protected storage with the configured default policy. Images are left in
  *    the library (they are meant to be watermarked, not hidden).
@@ -20,9 +20,7 @@ namespace Rayetun\MarkGuard\Media;
 use Rayetun\MarkGuard\Access\AccessPolicy;
 use Rayetun\MarkGuard\Access\AccessPolicyRepository;
 use Rayetun\MarkGuard\Plugin;
-use Rayetun\MarkGuard\Storage\Backends\LocalBackend;
 use Rayetun\MarkGuard\Support\FeatureFlags;
-use Rayetun\MarkGuard\Support\Filesystem;
 use Rayetun\MarkGuard\Watermark\Context;
 use Rayetun\MarkGuard\Watermark\PresetRepository;
 
@@ -69,8 +67,11 @@ final class UploadProtector {
 			return;
 		}
 
-		// Keep a restorable original before watermarking in place.
-		$this->backup_original( $attachment_id, $file );
+		// Keep the untouched original (private, random name) so it can be
+		// restored from the Media Library. No backup, no watermark.
+		if ( ! ( new OriginalBackup() )->create( $attachment_id, $file ) ) {
+			return;
+		}
 
 		// Optionally register the still-clean original as a protected file so
 		// authorized visitors can download it via [markguard_clean_download].
@@ -122,19 +123,4 @@ final class UploadProtector {
 		return new AccessPolicy();
 	}
 
-	public static function backups_dir(): string {
-		$dir = trailingslashit( LocalBackend::protected_root() ) . 'originals';
-		if ( ! is_dir( $dir ) ) {
-			wp_mkdir_p( $dir );
-		}
-		return $dir;
-	}
-
-	private function backup_original( int $attachment_id, string $file ): void {
-		$ext    = pathinfo( $file, PATHINFO_EXTENSION );
-		$backup = trailingslashit( self::backups_dir() ) . $attachment_id . ( '' !== $ext ? '.' . $ext : '' );
-		if ( ! file_exists( $backup ) ) {
-			Filesystem::copy( $file, $backup );
-		}
-	}
 }

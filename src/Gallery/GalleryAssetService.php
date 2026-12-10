@@ -21,7 +21,7 @@ declare( strict_types=1 );
 namespace Rayetun\MarkGuard\Gallery;
 
 use Rayetun\MarkGuard\Media\CleanCopyService;
-use Rayetun\MarkGuard\Media\UploadProtector;
+use Rayetun\MarkGuard\Media\OriginalBackup;
 use Rayetun\MarkGuard\Plugin;
 use Rayetun\MarkGuard\Support\Filesystem;
 use Rayetun\MarkGuard\Watermark\Context;
@@ -118,12 +118,9 @@ final class GalleryAssetService {
 	 * file itself.
 	 */
 	private function clean_source( int $attachment_id ): ?string {
-		$backup_dir = UploadProtector::backups_dir();
-		foreach ( [ 'jpg', 'jpeg', 'png', 'webp', 'gif' ] as $e ) {
-			$path = trailingslashit( $backup_dir ) . $attachment_id . '.' . $e;
-			if ( is_readable( $path ) ) {
-				return $path;
-			}
+		$backup = ( new OriginalBackup() )->path( $attachment_id );
+		if ( null !== $backup ) {
+			return $backup;
 		}
 		$file = get_attached_file( $attachment_id );
 		return ( is_string( $file ) && is_readable( $file ) ) ? $file : null;
