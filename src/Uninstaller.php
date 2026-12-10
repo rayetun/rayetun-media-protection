@@ -32,6 +32,8 @@ final class Uninstaller {
 		delete_option( 'markguard_auto_watermark' );
 		delete_option( 'markguard_auto_protect' );
 		delete_option( 'markguard_deterrents' );
+		delete_option( 'markguard_protected_watermark' );
+		delete_option( 'markguard_setup_done' );
 		delete_option( 'markguard_clean_downloads' );
 		delete_option( 'markguard_gallery_defaults' );
 		delete_option( 'markguard_download_defaults' );
@@ -39,6 +41,7 @@ final class Uninstaller {
 		delete_option( 'markguard_log_retention_days' );
 
 		delete_metadata( 'user', 0, 'markguard_onboarding_dismissed', '', true );
+		delete_metadata( 'user', 0, 'markguard_theme', '', true );
 		delete_metadata( 'post', 0, '_markguard_clean_file_id', '', true );
 
 		Capabilities::remove();

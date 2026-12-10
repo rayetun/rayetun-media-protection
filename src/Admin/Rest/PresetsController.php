@@ -65,6 +65,16 @@ final class PresetsController extends AbstractController {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/watermark-presets/(?P<id>\d+)/default',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'make_default' ],
+				'permission_callback' => [ $this, 'can_manage' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/watermark-presets/preview',
 			[
 				'methods'             => 'POST',
@@ -75,11 +85,21 @@ final class PresetsController extends AbstractController {
 	}
 
 	public function index(): WP_REST_Response {
-		$presets = array_map(
-			static fn( Preset $p ): array => $p->to_array(),
+		$default    = $this->repository->effective_default();
+		$default_id = null !== $default ? $default->id : 0;
+		$presets    = array_map(
+			static fn( Preset $p ): array => $p->to_array() + [ 'isDefault' => $p->id === $default_id ],
 			$this->repository->all()
 		);
 		return new WP_REST_Response( [ 'presets' => $presets ], 200 );
+	}
+
+	/** Make one watermark the site's default. */
+	public function make_default( WP_REST_Request $request ): WP_REST_Response {
+		if ( ! $this->repository->set_default( (int) $request->get_param( 'id' ) ) ) {
+			return new WP_REST_Response( [ 'message' => __( 'Watermark not found.', 'rayetun-media-protection' ) ], 404 );
+		}
+		return $this->index();
 	}
 
 	public function create( WP_REST_Request $request ): WP_REST_Response {
@@ -89,7 +109,7 @@ final class PresetsController extends AbstractController {
 
 		$id = $this->repository->create( $name, $config, $default );
 		if ( 0 === $id ) {
-			return new WP_REST_Response( [ 'message' => __( 'Could not save the preset.', 'rayetun-media-protection' ) ], 500 );
+			return new WP_REST_Response( [ 'message' => __( 'Could not save the watermark.', 'rayetun-media-protection' ) ], 500 );
 		}
 		return new WP_REST_Response( $this->repository->find( $id )->to_array(), 201 );
 	}
@@ -97,7 +117,7 @@ final class PresetsController extends AbstractController {
 	public function update( WP_REST_Request $request ): WP_REST_Response {
 		$id = (int) $request->get_param( 'id' );
 		if ( null === $this->repository->find( $id ) ) {
-			return new WP_REST_Response( [ 'message' => __( 'Preset not found.', 'rayetun-media-protection' ) ], 404 );
+			return new WP_REST_Response( [ 'message' => __( 'Watermark not found.', 'rayetun-media-protection' ) ], 404 );
 		}
 		$name    = $this->clean_name( (string) $request->get_param( 'name' ) );
 		$config  = (array) $request->get_param( 'rule' );
@@ -125,7 +145,7 @@ final class PresetsController extends AbstractController {
 
 	private function clean_name( string $name ): string {
 		$name = sanitize_text_field( $name );
-		return '' !== $name ? $name : __( 'Untitled preset', 'rayetun-media-protection' );
+		return '' !== $name ? $name : __( 'Untitled watermark', 'rayetun-media-protection' );
 	}
 
 	/** @return array<string, array<string, mixed>> */

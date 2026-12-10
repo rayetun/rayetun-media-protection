@@ -71,7 +71,7 @@ export default function Analytics() {
 		<>
 			<PageHeader
 				title={ __( 'Analytics', 'rayetun-media-protection' ) }
-				subtitle={ __( 'How your protected files are being accessed — served, blocked, and why.', 'rayetun-media-protection' ) }
+				subtitle={ __( 'Who is downloading your protected files, and which attempts were blocked and why.', 'rayetun-media-protection' ) }
 				actions={
 					<div className="mg-range" role="group" aria-label={ __( 'Time range', 'rayetun-media-protection' ) }>
 						{ RANGES.map( ( r ) => (

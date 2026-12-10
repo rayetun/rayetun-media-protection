@@ -37,35 +37,35 @@ export default function PolicyEditor( { policy, roles, onClose, onSave, saving }
 		update( { allowedRoles: [ ...set ] } );
 	};
 
-	const save = () => onSave( { name: name.trim() || __( 'Untitled policy', 'rayetun-media-protection' ), rule } );
+	const save = () => onSave( { name: name.trim() || __( 'My rule', 'rayetun-media-protection' ), rule } );
 
 	return (
 		<Modal
-			title={ policy ? __( 'Edit access policy', 'rayetun-media-protection' ) : __( 'New access policy', 'rayetun-media-protection' ) }
+			title={ policy?.id ? __( 'Edit rule', 'rayetun-media-protection' ) : __( 'New download rule', 'rayetun-media-protection' ) }
 			onRequestClose={ onClose }
 			className="mg-editor-modal mg-editor-modal--narrow"
 		>
 			<div className="mg-form">
 				<TextControl
 					__nextHasNoMarginBottom
-					label={ __( 'Policy name', 'rayetun-media-protection' ) }
+					label={ __( 'Name', 'rayetun-media-protection' ) }
 					value={ name }
 					onChange={ setName }
-					placeholder={ __( 'e.g. Members only', 'rayetun-media-protection' ) }
+					placeholder={ __( 'e.g. Customers only', 'rayetun-media-protection' ) }
 				/>
 
 				<ToggleControl
 					__nextHasNoMarginBottom
-					label={ __( 'Require login', 'rayetun-media-protection' ) }
-					help={ __( 'Only logged-in users may download.', 'rayetun-media-protection' ) }
+					label={ __( 'People must be logged in', 'rayetun-media-protection' ) }
+					help={ __( 'Visitors who aren’t logged in are asked to log in first.', 'rayetun-media-protection' ) }
 					checked={ rule.requireLogin }
 					onChange={ ( v ) => update( { requireLogin: v } ) }
 				/>
 
 				<div className="mg-field">
-					<span className="mg-field__label">{ __( 'Allowed roles', 'rayetun-media-protection' ) }</span>
+					<span className="mg-field__label">{ __( 'Only these kinds of users (optional)', 'rayetun-media-protection' ) }</span>
 					<p className="mg-field__hint">
-						{ __( 'If none are checked, any logged-in user (or anyone, if login is not required) may download.', 'rayetun-media-protection' ) }
+						{ __( 'Leave all unticked to allow everyone above.', 'rayetun-media-protection' ) }
 					</p>
 					<div className="mg-roles">
 						{ Object.entries( roles || {} ).map( ( [ slug, label ] ) => (
@@ -82,7 +82,7 @@ export default function PolicyEditor( { policy, roles, onClose, onSave, saving }
 
 				<NumberControl
 					__next40pxDefaultSize
-					label={ __( 'Max downloads per link (0 = unlimited)', 'rayetun-media-protection' ) }
+					label={ __( 'How many downloads per link? (0 = no limit)', 'rayetun-media-protection' ) }
 					min={ 0 }
 					value={ rule.maxClicks }
 					onChange={ ( v ) => update( { maxClicks: parseInt( v, 10 ) || 0 } ) }
@@ -90,15 +90,15 @@ export default function PolicyEditor( { policy, roles, onClose, onSave, saving }
 
 				<TextControl
 					__nextHasNoMarginBottom
-					label={ __( 'Hotlink host (optional)', 'rayetun-media-protection' ) }
-					help={ __( 'Only allow the file to be embedded from this domain. Leave blank to allow any.', 'rayetun-media-protection' ) }
+					label={ __( 'Only allow on this website (optional)', 'rayetun-media-protection' ) }
+					help={ __( 'Blocks the file when it is linked from other websites. Leave blank for most sites.', 'rayetun-media-protection' ) }
 					value={ rule.allowedHost }
 					onChange={ ( v ) => update( { allowedHost: v } ) }
 					placeholder="example.com"
 				/>
 
 				<div className="mg-summary-box">
-					<span className="mg-field__label">{ __( 'This policy allows', 'rayetun-media-protection' ) }</span>
+					<span className="mg-field__label">{ __( 'In short, this rule allows', 'rayetun-media-protection' ) }</span>
 					<p className="mg-summary-box__text">{ policyPhrase( rule, roles ) }.</p>
 				</div>
 			</div>
@@ -106,7 +106,7 @@ export default function PolicyEditor( { policy, roles, onClose, onSave, saving }
 			<div className="mg-editor__footer">
 				<Button variant="tertiary" onClick={ onClose }>{ __( 'Cancel', 'rayetun-media-protection' ) }</Button>
 				<Button variant="primary" onClick={ save } isBusy={ saving } disabled={ saving }>
-					{ __( 'Save policy', 'rayetun-media-protection' ) }
+					{ __( 'Save rule', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 		</Modal>

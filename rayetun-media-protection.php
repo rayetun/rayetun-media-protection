@@ -3,7 +3,7 @@
  * Plugin Name:       RayEtun Media Protection - Watermark and File Access Control
  * Plugin URI:        https://wordpress.org/plugins/rayetun-media-protection/
  * Description:       Watermark images and PDFs, protect downloadable files, and control who can access them. Built on standard WordPress APIs — REST, the block editor, and @wordpress/components.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.7
  * Requires PHP:      8.0
  * Author:            Md Rayhan Uddin
@@ -20,7 +20,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MARKGUARD_VERSION', '1.0.0' );
+define( 'MARKGUARD_VERSION', '1.1.0' );
 define( 'MARKGUARD_FILE', __FILE__ );
 define( 'MARKGUARD_DIR', __DIR__ );
 define( 'MARKGUARD_URL', plugin_dir_url( __FILE__ ) );

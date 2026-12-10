@@ -157,8 +157,27 @@ final class Plugin {
 		$this->register_gallery();
 		$this->register_gc_cron();
 		$this->register_admin();
+		$this->version_block_assets();
 
 		$this->booted = true;
+	}
+
+	/**
+	 * Version our blocks' stylesheets with the plugin version. WordPress uses
+	 * block.json's own "version" in the asset URL; if that never changes,
+	 * browsers and page caches keep serving the old block CSS after an update.
+	 * Only our own blocks are touched.
+	 */
+	private function version_block_assets(): void {
+		add_filter(
+			'block_type_metadata',
+			static function ( array $metadata ): array {
+				if ( ! empty( $metadata['file'] ) && str_starts_with( wp_normalize_path( (string) $metadata['file'] ), wp_normalize_path( MARKGUARD_DIR ) ) ) {
+					$metadata['version'] = MARKGUARD_VERSION;
+				}
+				return $metadata;
+			}
+		);
 	}
 
 	private function register_media(): void {

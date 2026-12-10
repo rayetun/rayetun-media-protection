@@ -28,4 +28,13 @@ final class Context {
 	public static function empty(): self {
 		return new self();
 	}
+
+	/** True when there is no downloader at all (uploads, gallery previews). */
+	public function is_empty(): bool {
+		return null === $this->user_id
+			&& null === $this->user_email
+			&& null === $this->request_ip
+			&& null === $this->order_id
+			&& null === $this->download_signature;
+	}
 }

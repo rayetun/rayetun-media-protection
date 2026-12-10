@@ -1,464 +1,1312 @@
 /**
- * MarkGuard admin app layout. Scopes everything under #markguard-admin-app so
- * it never bleeds into the rest of wp-admin. Uses the design tokens.
+ * RayEtun Media Protection admin app.
+ *
+ * Same family as the RayEtun Accessibility Toolkit dashboard: Atkinson
+ * Hyperlegible Next, a dark emerald rail, a light working area and one accent.
+ * Everything is token-driven (tokens.css), so dark mode is only token
+ * overrides. Rules are scoped to the app root (#markguard-admin-app) and to our
+ * modals (.mg-editor-modal), which WordPress portals outside the app; the id
+ * scope is also what lets our label and tab colours beat wp-admin's own
+ * higher-specificity selectors, which used to leave them unreadable on dark.
  */
 
 @import './tokens.css';
 
-/* Reset the default wp-admin white gutter so our app owns the canvas. */
-#wpcontent {
-	padding-left: 0;
-}
-.markguard-wrap {
-	margin: 0;
+/* Atkinson Hyperlegible Next, the Braille Institute's typeface for low-vision
+   readers: distinct letterforms (I l 1, O 0) in a tool full of counts, sizes
+   and dates. Variable, weights 200 to 800, Latin; other scripts fall back to
+   the system font. SIL OFL 1.1, see fonts/OFL.txt. */
+@font-face {
+	font-family: "Atkinson Hyperlegible Next";
+	font-style: normal;
+	font-weight: 200 800;
+	font-display: swap;
+	src: url( ../fonts/atkinson-hyperlegible-next-latin.woff2 ) format( "woff2" );
 }
 
 /* -------------------------------------------------------------------------
-   Full-height app that scrolls *inside itself* instead of growing the page.
-
-   The WordPress admin menu is left entirely alone — we never style it. The
-   reason it used to scroll away was that our SPA content made the whole
-   wp-admin PAGE taller than the viewport, so the page scrolled and carried the
-   native menu with it. Here we cap our app to the viewport height and let the
-   main column scroll internally, so the page itself never grows and WordPress's
-   menu keeps its own native, untouched behaviour (it simply stays put when the
-   page doesn't scroll; on sites with a very long menu the page scrolls and WP
-   handles it exactly as normal).
-
-   These rules target wp-admin ids, but this stylesheet is enqueued only on the
-   MarkGuard screen, so no other admin page is affected. The admin footer and
-   its reserved padding are the only remaining page-scroll sources on this
-   screen, so we drop them here (footer returns on every other admin page). */
+   Full-bleed shell. This stylesheet only loads on our admin page, so these
+   wp-admin ids are safe to touch here. The WordPress admin menu itself is never
+   styled: the page is the single scroll container.
+   ------------------------------------------------------------------------- */
+#wpcontent {
+	padding-left: 0;
+}
 #wpbody-content {
 	padding-bottom: 0;
 }
 #wpfooter {
 	display: none;
 }
-/* The wp-admin .wrap adds a 10px top margin; combined with the app's
-   `100vh - adminbar` height that pushes the app ~10px past the viewport and
-   the whole page gains a second scrollbar next to the app's own. Zero it so the
-   app fills exactly and only its internal scrollbar shows. */
 .wrap.markguard-wrap {
 	margin: 0;
 	padding: 0;
 }
 
+#markguard-admin-app,
+.components-modal__frame.mg-editor-modal,
+.mg-confirm.components-modal__frame {
+	font-family: var( --mg-font );
+	font-size: 14px;
+	line-height: 1.5;
+	color: var( --mg-text );
+
+	/* @wordpress/components take their accent and neutrals from these.
+	   Without them toggles, sliders and selects stay WordPress blue/white. */
+	--wp-admin-theme-color: var( --mg-brand );
+	--wp-admin-theme-color--rgb: 4, 120, 87;
+	--wp-admin-theme-color-darker-10: var( --mg-brand-hover );
+	--wp-admin-theme-color-darker-10--rgb: 6, 95, 70;
+	--wp-admin-theme-color-darker-20: #064e3b;
+	--wp-admin-theme-color-darker-20--rgb: 6, 78, 59;
+	--wp-components-color-accent: var( --mg-brand );
+	--wp-components-color-accent-darker-10: var( --mg-brand-hover );
+	--wp-components-color-accent-darker-20: #064e3b;
+	--wp-components-color-background: var( --mg-field-bg );
+	--wp-components-color-foreground: var( --mg-text );
+	--wp-components-color-foreground-inverted: var( --mg-surface );
+	--wp-components-color-gray-800: var( --mg-text );
+	--wp-components-color-gray-700: var( --mg-text-muted );
+	--wp-components-color-gray-600: var( --mg-field-border-hover );
+	--wp-components-color-gray-400: var( --mg-field-border );
+	--wp-components-color-gray-300: var( --mg-border );
+	--wp-components-color-gray-200: var( --mg-border );
+	--wp-components-color-gray-100: var( --mg-surface-2 );
+}
+
 #markguard-admin-app {
 	background: var( --mg-bg );
-	color: var( --mg-text );
-	/* The browser/page is the single scroll container — the app flows in the
-	   normal document, so there is exactly one scrollbar (not an inner app
-	   scrollbar next to the page one). .mg-app carries the viewport min-height so
-	   short screens still fill the window. overflow-x stays hidden so wide content
-	   never adds a horizontal scrollbar. */
-	overflow-x: hidden;
-	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-	font-size: 14px;
+	/* clip, not hidden: hidden would make this a scroll container and stop
+	   the rail from sticking. */
+	overflow-x: clip;
 	box-sizing: border-box;
-
-	/* Tint every @wordpress/components control (toggles, buttons, focus rings)
-	   with the MarkGuard emerald instead of the default WP admin blue. */
-	--wp-admin-theme-color: #059669;
-	--wp-admin-theme-color-darker-10: #047857;
-	--wp-admin-theme-color-darker-20: #036349;
-	--wp-components-color-accent: #059669;
-	--wp-components-color-accent-darker-10: #047857;
-	--wp-components-color-accent-darker-20: #036349;
-}
-
-/* -------------------------------------------------------------------------
-   @wordpress/components form controls on the dark PAGE. Modals portal outside
-   #markguard-admin-app and keep their own light theme, so these overrides
-   (scoped to the app id) only touch page controls. Using our tokens means they
-   follow light and dark automatically.
-   ------------------------------------------------------------------------- */
-#markguard-admin-app .components-base-control__label,
-#markguard-admin-app .components-input-control__label,
-#markguard-admin-app .components-checkbox-control__label,
-#markguard-admin-app .components-toggle-control__label {
-	color: var( --mg-text );
-}
-#markguard-admin-app .components-base-control__help {
-	color: var( --mg-text-muted );
-}
-#markguard-admin-app .components-select-control__input,
-#markguard-admin-app select.components-select-control__input,
-#markguard-admin-app .components-text-control__input,
-#markguard-admin-app .components-textarea-control__input,
-#markguard-admin-app .components-input-control__input,
-#markguard-admin-app .components-input-control__container {
-	background: var( --mg-surface );
-	color: var( --mg-text );
-	border-color: var( --mg-border );
-}
-#markguard-admin-app .components-input-control__backdrop {
-	border-color: var( --mg-border ) !important;
 }
 #markguard-admin-app *,
 #markguard-admin-app *::before,
-#markguard-admin-app *::after {
+#markguard-admin-app *::after,
+.mg-editor-modal *,
+.mg-editor-modal *::before,
+.mg-editor-modal *::after {
 	box-sizing: border-box;
 }
 
-/* Headings inherit the theme text colour — wp-admin sets its own dark heading
-   colour that would otherwise be invisible on the dark surface. */
+/* wp-admin colours headings itself and pads .wrap h1/h2; restate ours. */
 #markguard-admin-app h1,
 #markguard-admin-app h2,
 #markguard-admin-app h3,
-#markguard-admin-app h4 {
+#markguard-admin-app h4,
+.mg-editor-modal h1,
+.mg-editor-modal h2,
+.mg-editor-modal h3 {
 	color: var( --mg-text );
+	font-family: var( --mg-font );
 }
 
-/* ---- App shell ---- */
+#markguard-admin-app a {
+	color: var( --mg-link );
+}
+
+/* ========================================================================
+   App shell: rail + main column
+   ======================================================================== */
 .mg-app {
 	display: grid;
-	grid-template-columns: var( --mg-sidebar-w ) 1fr;
-	/* At least fill the viewport (so the sidebar background reaches the bottom on
-	   short pages), but grow with content and scroll as one unit with the page. */
+	grid-template-columns: var( --mg-sidebar-w ) minmax( 0, 1fr );
 	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
 }
-.mg-app.is-collapsed {
-	grid-template-columns: var( --mg-sidebar-w-collapsed ) 1fr;
-}
 
-/* ---- Sidebar ---- */
+/* ---- Rail ---- */
 .mg-sidebar {
-	background: var( --mg-surface );
-	border-right: 1px solid var( --mg-border );
+	background: linear-gradient( 180deg, var( --mg-rail ) 0%, var( --mg-rail-2 ) 100% );
+	color: var( --mg-rail-fg );
+	padding: 22px 0 18px;
 	display: flex;
 	flex-direction: column;
-	/* Not sticky — the sidebar scrolls together with the content. It stretches
-	   to the grid's height so its background always reaches the bottom. */
+	gap: 22px;
+	/* Stays in view while the page scrolls, so the theme switch and Support
+	   link are always reachable. */
+	position: sticky;
+	top: var( --mg-adminbar-h, 32px );
+	height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
+	overflow-y: auto;
+}
+.mg-app {
+	align-items: start;
+}
+.mg-main {
+	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
 }
 .mg-brand {
 	display: flex;
 	align-items: center;
-	gap: var( --mg-space-3 );
-	padding: var( --mg-space-5 ) var( --mg-space-4 );
-	border-bottom: 1px solid var( --mg-border );
+	gap: 12px;
+	padding: 0 18px;
 }
 .mg-brand__logo {
-	width: 28px;
-	height: 28px;
+	display: block;
+	width: 44px;
+	height: 44px;
 	flex: 0 0 auto;
-	color: var( --mg-primary );
+	border-radius: 12px;
+}
+.mg-brand__text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
 .mg-brand__name {
-	font-size: 16px;
-	font-weight: 700;
+	color: var( --mg-rail-fg );
+	font-size: 15px;
+	font-weight: 800;
+	line-height: 1.2;
 	letter-spacing: -0.01em;
 }
 .mg-brand__version {
-	font-size: 11px;
+	color: var( --mg-rail-fg-dim );
+	font-size: 12px;
 	font-weight: 600;
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
-	border-radius: var( --mg-radius-chip );
-	padding: 2px 6px;
+	margin-top: 2px;
 }
 .mg-nav {
 	display: flex;
 	flex-direction: column;
-	padding: var( --mg-space-3 ) var( --mg-space-2 );
 	gap: 2px;
 }
-.mg-nav__item {
+#markguard-admin-app .mg-nav__item {
 	display: flex;
 	align-items: center;
-	gap: var( --mg-space-3 );
-	padding: 10px var( --mg-space-3 );
-	border-radius: var( --mg-radius-input );
-	color: var( --mg-text-muted );
-	text-decoration: none;
-	font-size: 14px;
-	font-weight: 500;
-	background: none;
-	border: none;
-	cursor: pointer;
+	gap: 12px;
 	width: 100%;
-	text-align: left;
-}
-.mg-nav__item:hover {
-	background: var( --mg-surface-2 );
-	color: var( --mg-text );
-}
-.mg-nav__item.is-active {
-	background: var( --mg-primary-soft );
-	color: var( --mg-primary );
+	min-height: 44px;
+	padding: 10px 20px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var( --mg-rail-fg-dim );
+	font: inherit;
+	font-size: 15px;
 	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
 }
-.mg-nav__item:focus-visible {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 2px;
+#markguard-admin-app .mg-nav__item:hover {
+	background: rgba( 255, 255, 255, 0.08 );
+	color: var( --mg-rail-fg );
+}
+#markguard-admin-app .mg-nav__item.is-active {
+	background: rgba( 255, 255, 255, 0.13 );
+	color: #ffffff;
+	font-weight: 800;
+	box-shadow: inset 3px 0 0 #6ee7b7;
+}
+#markguard-admin-app .mg-nav__item:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: -3px;
 }
 .mg-nav__icon {
 	width: 20px;
 	height: 20px;
 	flex: 0 0 auto;
+	fill: currentColor;
 }
 .mg-sidebar__footer {
 	margin-top: auto;
-	padding: var( --mg-space-3 );
+	padding: 0 14px;
 	display: flex;
-	gap: var( --mg-space-2 );
-	border-top: 1px solid var( --mg-border );
+	flex-direction: column;
+	gap: 10px;
 }
-.is-collapsed .mg-brand__name,
-.is-collapsed .mg-brand__version,
-.is-collapsed .mg-nav__label,
-.is-collapsed .mg-sidebar__footer {
-	display: none;
+#markguard-admin-app .mg-rail-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 38px;
+	padding: 8px 12px;
+	border: 1px solid rgba( 255, 255, 255, 0.2 );
+	border-radius: 8px;
+	background: rgba( 255, 255, 255, 0.06 );
+	color: var( --mg-rail-fg );
+	font: inherit;
+	font-size: 13px;
+	font-weight: 700;
+	text-decoration: none;
+	cursor: pointer;
+}
+#markguard-admin-app .mg-rail-btn:hover {
+	background: rgba( 255, 255, 255, 0.13 );
+	color: #ffffff;
+}
+#markguard-admin-app .mg-rail-btn:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+}
+.mg-rail-btn svg {
+	width: 17px;
+	height: 17px;
+	flex: 0 0 auto;
+	fill: currentColor;
 }
 
 /* ---- Main column ---- */
 .mg-main {
 	min-width: 0;
-	padding: var( --mg-space-6 );
+	padding: 32px 40px 64px;
 }
 .mg-page-header {
-	margin-bottom: var( --mg-space-5 );
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 24px;
 }
-.mg-page-header__title {
-	font-size: 27px;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-	margin: 0 0 4px;
+/* Focus is moved to the heading on navigation for screen readers; it is not
+   an interactive control, so it gets no focus box. */
+#markguard-admin-app .mg-page-header__title:focus {
+	outline: none;
+}
+#markguard-admin-app .mg-page-header__title {
+	margin: 0;
+	padding: 0;
+	font-size: 30px;
+	font-weight: 800;
+	line-height: 1.15;
+	letter-spacing: -0.025em;
 }
 .mg-page-header__subtitle {
-	color: var( --mg-text-muted );
+	margin: 6px 0 0;
 	font-size: 15px;
-	margin: 0;
+	color: var( --mg-text-muted );
+	max-width: 66ch;
+}
+.mg-page-header__actions {
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+	flex: 0 0 auto;
 }
 
-/* ---- Cards ---- */
+/* Section heading inside a screen. Plain words at a readable size, not the
+   tiny uppercase eyebrow the old design used. */
+#markguard-admin-app .mg-section-title {
+	margin: 32px 0 12px;
+	padding: 0;
+	font-size: 17px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	color: var( --mg-text );
+}
+.mg-section-sub {
+	margin: -6px 0 14px;
+	color: var( --mg-text-muted );
+	font-size: 14px;
+}
+
+/* ========================================================================
+   Cards, grids, stats
+   ======================================================================== */
 .mg-card {
 	background: var( --mg-surface );
 	border: 1px solid var( --mg-border );
 	border-radius: var( --mg-radius-card );
 	box-shadow: var( --mg-shadow-card );
-	padding: var( --mg-space-5 );
+	padding: 22px;
 }
 .mg-grid {
 	display: grid;
-	gap: var( --mg-space-4 );
+	gap: 18px;
 }
 .mg-grid--stats {
-	grid-template-columns: repeat( auto-fit, minmax( 200px, 1fr ) );
+	grid-template-columns: repeat( auto-fit, minmax( 190px, 1fr ) );
 }
-/* A card shown directly beneath the stats row (e.g. the Analytics empty state)
-   needs separation from the grid above it. */
 .mg-grid--stats + .mg-card {
-	margin-top: var( --mg-space-5 );
+	margin-top: 24px;
 }
-
-/* ---- Section label (e.g. "MODULES") ---- */
-.mg-section-title {
-	font-size: 13px;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var( --mg-text-muted );
-	margin: var( --mg-space-6 ) 0 var( --mg-space-3 );
-}
-
-/* ---- Feature toggle cards ---- */
 .mg-grid--features {
 	grid-template-columns: repeat( auto-fit, minmax( 300px, 1fr ) );
 }
-.mg-feature-card {
+.mg-grid--actions {
+	grid-template-columns: repeat( auto-fit, minmax( 200px, 1fr ) );
+}
+.mg-grid--presets {
+	grid-template-columns: repeat( auto-fill, minmax( 290px, 1fr ) );
+}
+
+.mg-stat {
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-2 );
+	gap: 8px;
 }
-.mg-feature-card__head {
+.mg-stat__top {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var( --mg-space-3 );
+	gap: 10px;
 }
-.mg-feature-card__title {
-	font-size: 16px;
-	font-weight: 600;
-	margin: 0;
-}
-.mg-feature-card__desc {
+.mg-stat__label {
+	font-size: 13.5px;
+	font-weight: 700;
 	color: var( --mg-text-muted );
-	font-size: 14px;
-	line-height: 1.55;
-	margin: 0;
 }
-.mg-feature-card__note {
-	font-size: 12px;
-	color: var( --mg-text-muted );
-	font-style: italic;
+.mg-stat__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
 }
-
-/* ---- Quick actions ---- */
-.mg-grid--actions {
-	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
+.mg-stat__icon svg {
+	width: 19px;
+	height: 19px;
+	fill: currentColor;
 }
-.mg-quick-action {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	text-align: left;
-	padding: var( --mg-space-4 );
-	background: var( --mg-surface );
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-card );
-	box-shadow: var( --mg-shadow-card );
-	cursor: pointer;
+.mg-stat__value {
+	font-size: 34px;
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
 	color: var( --mg-text );
 }
-.mg-quick-action:hover {
-	border-color: var( --mg-primary );
+.mg-stat--danger .mg-stat__value {
+	color: var( --mg-danger );
 }
-.mg-quick-action:focus-visible {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 2px;
+.mg-stat--danger .mg-stat__icon {
+	background: var( --mg-danger-bg );
+	color: var( --mg-danger );
 }
-.mg-quick-action__title {
-	font-weight: 600;
-	font-size: 14px;
-	display: flex;
-	align-items: center;
-	gap: var( --mg-space-2 );
-}
-.mg-quick-action__desc {
+.mg-stat__sub {
+	font-size: 13px;
 	color: var( --mg-text-muted );
-	font-size: 12px;
-}
-.mg-quick-action__icon {
-	color: var( --mg-primary );
 }
 
-/* ---- Onboarding ---- */
-.mg-onboarding {
-	border-left: 3px solid var( --mg-primary );
+/* ========================================================================
+   Setup ("What do you want to do?") and the checklist
+   ======================================================================== */
+.mg-setup {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var( --mg-border );
+	margin-bottom: 24px;
+	padding: 26px;
 }
-.mg-onboarding__head {
+.mg-setup::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 4px;
+	background: var( --mg-brand );
+}
+.mg-setup__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 18px;
+}
+#markguard-admin-app .mg-setup__title {
+	margin: 0;
+	padding: 0;
+	font-size: 21px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+.mg-setup__lead {
+	margin: 4px 0 0;
+	color: var( --mg-text-muted );
+	font-size: 14.5px;
+}
+.mg-goals {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 190px, 1fr ) );
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.mg-goal {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px 16px 16px 16px;
+	border: 1.5px solid var( --mg-border );
+	border-radius: 12px;
+	background: var( --mg-surface );
+	cursor: pointer;
+	transition: border-color 0.12s ease, background 0.12s ease;
+}
+.mg-goal:hover {
+	border-color: var( --mg-field-border-hover );
+}
+.mg-goal.is-selected {
+	border-color: var( --mg-brand );
+	background: var( --mg-chip-bg );
+}
+.mg-goal:focus-within {
+	outline: 2px solid var( --mg-focus );
+	outline-offset: 2px;
+}
+.mg-goal__input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+}
+.mg-goal__top {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-bottom: var( --mg-space-3 );
+	gap: 10px;
 }
+.mg-goal__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 10px;
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+}
+.mg-goal.is-selected .mg-goal__icon {
+	background: var( --mg-brand );
+	color: var( --mg-on-brand );
+}
+.mg-goal__icon svg {
+	width: 21px;
+	height: 21px;
+	fill: currentColor;
+}
+.mg-goal__tick {
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+	border: 2px solid var( --mg-field-border );
+	background: var( --mg-field-bg );
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --mg-on-brand );
+}
+.mg-goal.is-selected .mg-goal__tick {
+	background: var( --mg-brand );
+	border-color: var( --mg-brand );
+}
+.mg-goal__tick svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+.mg-goal__title {
+	font-size: 15.5px;
+	font-weight: 800;
+	color: var( --mg-text );
+}
+.mg-goal__desc {
+	font-size: 13.5px;
+	color: var( --mg-text-muted );
+	line-height: 1.5;
+}
+.mg-setup__actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-top: 20px;
+}
+
+/* Checklist (setup results, onboarding). Big, round, unmistakable states. */
 .mg-steps {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-2 );
+	gap: 12px;
 }
 .mg-step {
 	display: flex;
-	align-items: center;
-	gap: var( --mg-space-3 );
-	font-size: 14px;
+	align-items: flex-start;
+	gap: 12px;
+	font-size: 14.5px;
+	color: var( --mg-text );
 }
 .mg-step__check {
-	width: 20px;
-	height: 20px;
+	width: 26px;
+	height: 26px;
 	border-radius: 50%;
-	border: 2px solid var( --mg-border );
+	border: 2px solid var( --mg-field-border );
+	background: var( --mg-field-bg );
 	flex: 0 0 auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	color: var( --mg-primary-fg );
-	font-size: 12px;
+	color: var( --mg-on-brand );
+}
+.mg-step__check svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
 }
 .mg-step.is-done .mg-step__check {
-	background: var( --mg-primary );
-	border-color: var( --mg-primary );
+	background: var( --mg-brand );
+	border-color: var( --mg-brand );
 }
-.mg-step.is-done .mg-step__label {
-	color: var( --mg-text-muted );
-	text-decoration: line-through;
+.mg-step.is-warn .mg-step__check {
+	background: var( --mg-warning-bg );
+	border-color: var( --mg-warning );
+	color: var( --mg-warning );
 }
-
-/* ---- Preset cards ---- */
-.mg-grid--presets {
-	grid-template-columns: repeat( auto-fill, minmax( 280px, 1fr ) );
-}
-.mg-preset-card {
+.mg-step__body {
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-2 );
+	gap: 2px;
+	padding-top: 2px;
 }
-.mg-preset-card__head {
+.mg-step__label {
+	font-weight: 700;
+}
+.mg-step__detail {
+	color: var( --mg-text-muted );
+	font-size: 13.5px;
+}
+.mg-step__link {
+	font-size: 13.5px;
+	font-weight: 700;
+}
+
+/* ========================================================================
+   Feature (switch) cards, with a status line so nothing is silently off
+   ======================================================================== */
+.mg-feature-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.mg-feature-card__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 14px;
+}
+#markguard-admin-app .mg-feature-card__title {
+	margin: 0;
+	padding: 0;
+	font-size: 16px;
+	font-weight: 800;
+	line-height: 1.3;
+}
+.mg-feature-card__desc {
+	margin: 0;
+	color: var( --mg-text-muted );
+	font-size: 14px;
+	line-height: 1.55;
+}
+.mg-feature-card__note {
+	font-size: 13px;
+	color: var( --mg-text-muted );
+}
+.mg-feature-card .components-toggle-control {
+	margin: 2px 0 0;
+}
+
+/* Inline status / guardrail message. */
+.mg-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: auto;
+	padding: 9px 12px;
+	border-radius: 8px;
+	font-size: 13.5px;
+	line-height: 1.45;
+	background: var( --mg-surface-2 );
+	color: var( --mg-text-muted );
+}
+.mg-status svg {
+	width: 17px;
+	height: 17px;
+	flex: 0 0 auto;
+	margin-top: 1px;
+	fill: currentColor;
+}
+.mg-status--ok {
+	background: var( --mg-success-bg );
+	color: var( --mg-success );
+}
+.mg-status--warn {
+	background: var( --mg-warning-bg );
+	color: var( --mg-warning );
+}
+.mg-status > span {
+	flex: 1 1 0;
+	min-width: 0;
+}
+.mg-status__action {
+	flex: 0 0 100%;
+	padding-left: 25px;
+	font-weight: 800;
+	white-space: nowrap;
+}
+#markguard-admin-app .mg-status .mg-status__action.components-button.is-link,
+#markguard-admin-app .mg-status .mg-status__action.components-button.is-link:hover {
+	color: inherit;
+}
+#markguard-admin-app .mg-status__action.components-button {
+	height: auto;
+	padding: 0 0 0 25px;
+	justify-content: flex-start;
+	color: inherit;
+	text-decoration: underline;
+	box-shadow: none;
+}
+
+/* Callout notice (info / warning), used inside screens and dialogs. */
+.mg-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	border: 1px solid var( --mg-border );
+	background: var( --mg-surface-2 );
+	color: var( --mg-text );
+	font-size: 14px;
+	line-height: 1.5;
+}
+.mg-notice svg {
+	width: 19px;
+	height: 19px;
+	flex: 0 0 auto;
+	fill: var( --mg-link );
+}
+.mg-notice--warn {
+	background: var( --mg-warning-bg );
+	border-color: transparent;
+}
+.mg-notice--warn svg {
+	fill: var( --mg-warning );
+}
+.mg-notice p {
+	margin: 0;
+}
+.mg-notice p + p {
+	margin-top: 6px;
+}
+
+/* ---- Quick actions ---- */
+#markguard-admin-app .mg-quick-action {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 18px;
+	text-align: left;
+	background: var( --mg-surface );
+	border: 1px solid var( --mg-border );
+	border-radius: var( --mg-radius-card );
+	box-shadow: var( --mg-shadow-card );
+	color: var( --mg-text );
+	font: inherit;
+	cursor: pointer;
+}
+#markguard-admin-app .mg-quick-action:hover {
+	border-color: var( --mg-link );
+}
+#markguard-admin-app .mg-quick-action:focus-visible {
+	outline: 2px solid var( --mg-focus );
+	outline-offset: 2px;
+}
+.mg-quick-action__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 10px;
+	flex: 0 0 auto;
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+}
+.mg-quick-action__icon svg {
+	width: 20px;
+	height: 20px;
+	fill: currentColor;
+}
+.mg-quick-action__text {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+.mg-quick-action__title {
+	font-weight: 800;
+	font-size: 15px;
+}
+.mg-quick-action__desc {
+	color: var( --mg-text-muted );
+	font-size: 13.5px;
+}
+
+/* ---- Health list ---- */
+.mg-health {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.mg-health__row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var( --mg-space-2 );
+	gap: 12px;
+	padding: 12px 0;
+	border-bottom: 1px solid var( --mg-border );
 }
-.mg-preset-card__name {
-	font-size: 16px;
-	font-weight: 600;
-	margin: 0;
+.mg-health__row:last-child {
+	border-bottom: 0;
+	padding-bottom: 0;
 }
-.mg-preset-card__summary {
-	color: var( --mg-text );
-	font-size: 14px;
-	margin: 0;
-	word-break: break-word;
+.mg-health__row:first-child {
+	padding-top: 0;
 }
-.mg-preset-card__meta {
+.mg-health__label {
 	display: flex;
-	gap: 6px;
+	align-items: center;
+	gap: 10px;
+	font-weight: 700;
+}
+.mg-health__dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var( --mg-success );
+}
+.mg-health__row.is-warn .mg-health__dot {
+	background: var( --mg-warning );
+}
+.mg-health__row.is-off .mg-health__dot {
+	background: var( --mg-text-faint );
+}
+.mg-health__detail {
 	color: var( --mg-text-muted );
-	font-size: 13px;
-	text-transform: capitalize;
+	font-size: 13.5px;
 }
-.mg-preset-card__actions {
+
+/* ========================================================================
+   Sub-tabs (Protected Files: Files / Who can download) and TabPanel
+   ======================================================================== */
+.mg-subtabs {
 	display: flex;
-	gap: var( --mg-space-2 );
-	margin-top: var( --mg-space-2 );
+	gap: 4px;
+	margin: 0 0 22px;
+	padding: 0;
+	border-bottom: 1px solid var( --mg-border );
+}
+#markguard-admin-app .mg-subtab {
+	position: relative;
+	padding: 12px 16px;
+	margin-bottom: -1px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: none;
+	color: var( --mg-text-muted );
+	font: inherit;
+	font-size: 15px;
+	font-weight: 700;
+	cursor: pointer;
+}
+#markguard-admin-app .mg-subtab:hover {
+	color: var( --mg-text );
+	background: var( --mg-surface-2 );
+}
+#markguard-admin-app .mg-subtab.is-active {
+	color: var( --mg-link );
+	border-bottom-color: var( --mg-link );
+}
+#markguard-admin-app .mg-subtab:focus-visible {
+	outline: 2px solid var( --mg-focus );
+	outline-offset: -2px;
+}
+.mg-subtab__count {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 8px;
+	border-radius: 999px;
+	background: var( --mg-surface-2 );
+	color: var( --mg-text-muted );
+	font-size: 12.5px;
+	font-weight: 700;
+}
+
+/* @wordpress/components TabPanel (Settings). The id scope beats WordPress's
+   own tab colours, which made inactive tabs unreadable on the dark theme. */
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs {
+	display: flex;
 	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 24px;
+	border-bottom: 1px solid var( --mg-border );
 }
-.mg-badge {
-	font-size: 11px;
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item {
+	height: auto;
+	padding: 12px 16px;
+	margin-bottom: -1px;
+	border-radius: 0;
+	background: none;
+	color: var( --mg-text-muted );
+	font: inherit;
+	font-size: 15px;
+	font-weight: 700;
+	box-shadow: none;
+}
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item::after {
+	display: none;
+}
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item:hover {
+	color: var( --mg-text );
+	background: var( --mg-surface-2 );
+}
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item.is-active {
+	color: var( --mg-link );
+	box-shadow: inset 0 -3px 0 var( --mg-link );
+}
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item:focus-visible {
+	outline: 2px solid var( --mg-focus );
+	outline-offset: -2px;
+	box-shadow: none;
+}
+.mg-tab-body {
+	max-width: 680px;
+}
+.mg-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	flex-wrap: wrap;
+	margin-bottom: 18px;
+}
+.mg-toolbar__lead {
+	margin: 0;
+	color: var( --mg-text-muted );
+	font-size: 14.5px;
+	max-width: 62ch;
+}
+
+/* ========================================================================
+   Form fields, buttons and switches (page + modals)
+   ======================================================================== */
+.mg-form {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+.mg-field {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* Every label the same: readable, sentence case, full-strength text. */
+#markguard-admin-app .mg-field__label,
+#markguard-admin-app .components-base-control__label,
+#markguard-admin-app .components-base-control .components-input-control__label,
+#markguard-admin-app .components-input-control__label.components-text,
+#markguard-admin-app .components-toggle-control__label,
+#markguard-admin-app .components-checkbox-control__label,
+#markguard-admin-app .components-form-toggle + label,
+.components-modal__frame.mg-editor-modal .mg-field__label,
+.components-modal__frame.mg-editor-modal .components-base-control__label,
+.components-modal__frame.mg-editor-modal .components-base-control .components-input-control__label.components-text,
+.components-modal__frame.mg-editor-modal .components-toggle-control__label,
+.components-modal__frame.mg-editor-modal .components-checkbox-control__label {
+	color: var( --mg-text );
+	font-family: var( --mg-font );
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.4;
+	text-transform: none;
+	letter-spacing: 0;
+}
+#markguard-admin-app .mg-field__label,
+#markguard-admin-app .components-base-control__label,
+#markguard-admin-app .components-base-control .components-input-control__label,
+.components-modal__frame.mg-editor-modal .mg-field__label,
+.components-modal__frame.mg-editor-modal .components-base-control__label,
+.components-modal__frame.mg-editor-modal .components-base-control .components-input-control__label.components-text {
+	display: block;
+	margin-bottom: 8px;
+}
+#markguard-admin-app .components-toggle-control__label,
+#markguard-admin-app .components-checkbox-control__label,
+.components-modal__frame.mg-editor-modal .components-toggle-control__label,
+.components-modal__frame.mg-editor-modal .components-checkbox-control__label {
 	font-weight: 600;
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
-	border-radius: var( --mg-radius-chip );
-	padding: 2px 8px;
-	white-space: nowrap;
 }
 
-/* ---- Editor modal (two-pane) ---- */
-.mg-editor-modal.components-modal__frame {
-	width: min( 940px, 92vw );
-	max-width: 940px;
-	max-height: 90vh;
+#markguard-admin-app .components-base-control__help,
+#markguard-admin-app .mg-field__hint,
+.components-modal__frame.mg-editor-modal .components-base-control__help,
+.components-modal__frame.mg-editor-modal .mg-field__hint {
+	margin: 6px 0 0;
+	color: var( --mg-text-muted );
+	font-size: 13.5px;
+	font-style: normal;
+	line-height: 1.5;
+}
+.mg-field__hint:first-child {
+	margin-top: 0;
+}
 
-	/* The modal renders in a portal outside #markguard-admin-app, so re-declare
-	   a consistent light surface + emerald accent here. WordPress modals are
-	   light by convention; we keep that but tint accents to the MarkGuard brand
-	   so controls inside match the rest of the app. */
-	--mg-surface: #ffffff;
-	--mg-surface-2: #f1f5f9;
-	--mg-border: #e2e8f0;
-	--mg-text: #0f172a;
-	--mg-text-muted: #64748b;
-	--wp-admin-theme-color: #059669;
-	--wp-admin-theme-color-darker-10: #047857;
-	--wp-admin-theme-color-darker-20: #036349;
-	--wp-components-color-accent: #059669;
-	--wp-components-color-accent-darker-10: #047857;
-	--wp-components-color-accent-darker-20: #036349;
+/* Text, number, textarea and search inputs. */
+#markguard-admin-app .components-text-control__input,
+#markguard-admin-app .components-textarea-control__input,
+#markguard-admin-app .mg-textarea,
+#markguard-admin-app input.mg-search,
+#markguard-admin-app .mg-linkbox__input,
+.components-modal__frame.mg-editor-modal .components-text-control__input,
+.components-modal__frame.mg-editor-modal .components-textarea-control__input,
+.components-modal__frame.mg-editor-modal .mg-textarea,
+.components-modal__frame.mg-editor-modal .mg-linkbox__input {
+	width: 100%;
+	min-height: 42px;
+	padding: 9px 12px;
+	background: var( --mg-field-bg );
+	color: var( --mg-text );
+	border: 1px solid var( --mg-field-border );
+	border-radius: var( --mg-radius-input );
+	box-shadow: none;
+	font-family: var( --mg-font );
+	font-size: 14.5px;
+	line-height: 1.4;
+}
+#markguard-admin-app .mg-textarea,
+.components-modal__frame.mg-editor-modal .mg-textarea {
+	resize: vertical;
+}
+#markguard-admin-app input.mg-search {
+	padding-left: 38px;
+	background-image: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364746d'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E" );
+	background-repeat: no-repeat;
+	background-position: 11px center;
+	background-size: 20px;
+}
+#markguard-admin-app .components-text-control__input::placeholder,
+#markguard-admin-app .mg-textarea::placeholder,
+#markguard-admin-app input.mg-search::placeholder,
+.components-modal__frame.mg-editor-modal .components-text-control__input::placeholder {
+	color: var( --mg-text-faint );
+	opacity: 1;
+}
+#markguard-admin-app .components-text-control__input:hover,
+#markguard-admin-app .mg-textarea:hover,
+#markguard-admin-app input.mg-search:hover,
+.components-modal__frame.mg-editor-modal .components-text-control__input:hover,
+.components-modal__frame.mg-editor-modal .mg-textarea:hover {
+	border-color: var( --mg-field-border-hover );
+}
+#markguard-admin-app .components-text-control__input:focus,
+#markguard-admin-app .components-textarea-control__input:focus,
+#markguard-admin-app .mg-textarea:focus,
+#markguard-admin-app input.mg-search:focus,
+#markguard-admin-app .mg-linkbox__input:focus,
+.components-modal__frame.mg-editor-modal .components-text-control__input:focus,
+.components-modal__frame.mg-editor-modal .mg-textarea:focus,
+.components-modal__frame.mg-editor-modal .mg-linkbox__input:focus {
+	border-color: var( --mg-focus );
+	box-shadow: 0 0 0 1px var( --mg-focus );
+	outline: 2px solid transparent;
+}
+
+/* Select and number fields (InputControl): the visible edge is a backdrop. */
+#markguard-admin-app .components-input-control__container,
+.components-modal__frame.mg-editor-modal .components-input-control__container {
+	background: var( --mg-field-bg );
+	border-radius: var( --mg-radius-input );
+}
+#markguard-admin-app .components-input-control__backdrop,
+.components-modal__frame.mg-editor-modal .components-input-control__backdrop {
+	border-color: var( --mg-field-border ) !important;
+	border-radius: var( --mg-radius-input ) !important;
+}
+#markguard-admin-app .components-input-control__container:hover .components-input-control__backdrop,
+.components-modal__frame.mg-editor-modal .components-input-control__container:hover .components-input-control__backdrop {
+	border-color: var( --mg-field-border-hover ) !important;
+}
+#markguard-admin-app .components-input-control__container:focus-within .components-input-control__backdrop,
+.components-modal__frame.mg-editor-modal .components-input-control__container:focus-within .components-input-control__backdrop {
+	border-color: var( --mg-focus ) !important;
+	box-shadow: 0 0 0 1px var( --mg-focus ) !important;
+}
+#markguard-admin-app .components-select-control__input,
+#markguard-admin-app .components-input-control__input,
+.components-modal__frame.mg-editor-modal .components-select-control__input,
+.components-modal__frame.mg-editor-modal .components-input-control__input {
+	min-height: 42px;
+	background: transparent;
+	color: var( --mg-text );
+	font-family: var( --mg-font );
+	font-size: 14.5px;
+}
+#markguard-admin-app .components-select-control__input option,
+.components-modal__frame.mg-editor-modal .components-select-control__input option {
+	background: var( --mg-surface );
+	color: var( --mg-text );
+}
+#markguard-admin-app .components-input-control__suffix,
+.components-modal__frame.mg-editor-modal .components-input-control__suffix {
+	color: var( --mg-text-muted );
+}
+#markguard-admin-app select:disabled,
+#markguard-admin-app input:disabled,
+#markguard-admin-app textarea:disabled {
+	text-shadow: none;
+}
+
+/* Toggles: an outlined track and thumb that stay visible when off. */
+#markguard-admin-app .components-form-toggle__track,
+.components-modal__frame.mg-editor-modal .components-form-toggle__track {
+	border-color: var( --mg-field-border );
+	background: var( --mg-field-bg );
+}
+#markguard-admin-app .components-form-toggle__thumb,
+.components-modal__frame.mg-editor-modal .components-form-toggle__thumb {
+	background: var( --mg-text-muted );
+	border-color: var( --mg-text-muted );
+}
+#markguard-admin-app .components-form-toggle.is-checked .components-form-toggle__track,
+.components-modal__frame.mg-editor-modal .components-form-toggle.is-checked .components-form-toggle__track {
+	background: var( --mg-brand );
+	border-color: var( --mg-brand );
+}
+#markguard-admin-app .components-form-toggle.is-checked .components-form-toggle__thumb,
+.components-modal__frame.mg-editor-modal .components-form-toggle.is-checked .components-form-toggle__thumb {
+	background: #ffffff;
+	border-color: #ffffff;
+}
+#markguard-admin-app .components-form-toggle__input:focus + .components-form-toggle__track,
+.components-modal__frame.mg-editor-modal .components-form-toggle__input:focus + .components-form-toggle__track {
+	box-shadow: 0 0 0 2px var( --mg-surface ), 0 0 0 4px var( --mg-focus );
+}
+
+/* Checkboxes. */
+#markguard-admin-app .components-checkbox-control__input[type="checkbox"],
+.components-modal__frame.mg-editor-modal .components-checkbox-control__input[type="checkbox"] {
+	background: var( --mg-field-bg );
+	border-color: var( --mg-field-border );
+}
+#markguard-admin-app .components-checkbox-control__input[type="checkbox"]:checked,
+.components-modal__frame.mg-editor-modal .components-checkbox-control__input[type="checkbox"]:checked {
+	background: var( --mg-brand );
+	border-color: var( --mg-brand );
+}
+#markguard-admin-app .components-checkbox-control__input[type="checkbox"]:focus,
+.components-modal__frame.mg-editor-modal .components-checkbox-control__input[type="checkbox"]:focus {
+	box-shadow: 0 0 0 2px var( --mg-surface ), 0 0 0 4px var( --mg-focus );
+}
+
+/* Range slider rail. */
+#markguard-admin-app .components-range-control__rail,
+.components-modal__frame.mg-editor-modal .components-range-control__rail {
+	background: var( --mg-border );
+}
+
+/* Buttons from @wordpress/components. */
+#markguard-admin-app .components-button,
+.components-modal__frame.mg-editor-modal .components-button,
+.mg-confirm .components-button {
+	font-family: var( --mg-font );
+	font-weight: 700;
+	border-radius: var( --mg-radius-input );
+}
+#markguard-admin-app .components-button.is-primary,
+.components-modal__frame.mg-editor-modal .components-button.is-primary,
+.mg-confirm .components-button.is-primary {
+	min-height: 40px;
+	padding: 0 18px;
+	background: var( --mg-brand );
+	color: var( --mg-on-brand );
+}
+#markguard-admin-app .components-button.is-primary:hover:not( :disabled ),
+.components-modal__frame.mg-editor-modal .components-button.is-primary:hover:not( :disabled ),
+.mg-confirm .components-button.is-primary:hover:not( :disabled ) {
+	background: var( --mg-brand-hover );
+	color: var( --mg-on-brand );
+}
+#markguard-admin-app .components-button.is-secondary,
+.components-modal__frame.mg-editor-modal .components-button.is-secondary,
+.mg-confirm .components-button.is-secondary {
+	min-height: 40px;
+	padding: 0 16px;
+	background: transparent;
+	color: var( --mg-link );
+	box-shadow: inset 0 0 0 1px var( --mg-field-border );
+}
+#markguard-admin-app .components-button.is-secondary:hover:not( :disabled ),
+.components-modal__frame.mg-editor-modal .components-button.is-secondary:hover:not( :disabled ) {
+	box-shadow: inset 0 0 0 1px var( --mg-link );
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+}
+#markguard-admin-app .components-button.is-tertiary,
+#markguard-admin-app .components-button.is-link,
+.components-modal__frame.mg-editor-modal .components-button.is-tertiary,
+.components-modal__frame.mg-editor-modal .components-button.is-link,
+.mg-confirm .components-button.is-tertiary {
+	color: var( --mg-link );
+}
+#markguard-admin-app .components-button.is-tertiary:hover:not( :disabled ),
+.components-modal__frame.mg-editor-modal .components-button.is-tertiary:hover:not( :disabled ) {
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+}
+#markguard-admin-app .components-button.is-destructive.is-tertiary,
+#markguard-admin-app .components-button.is-destructive.is-secondary {
+	color: var( --mg-danger );
+	box-shadow: none;
+}
+#markguard-admin-app .components-button.is-destructive.is-tertiary:hover:not( :disabled ) {
+	background: var( --mg-danger-bg );
+	color: var( --mg-danger );
+}
+#markguard-admin-app .components-button:focus-visible,
+.components-modal__frame.mg-editor-modal .components-button:focus-visible,
+.mg-confirm .components-button:focus-visible {
+	box-shadow: 0 0 0 2px var( --mg-surface ), 0 0 0 4px var( --mg-focus );
+	outline: 2px solid transparent;
+}
+#markguard-admin-app .components-button:disabled {
+	opacity: 0.55;
+}
+
+/* Small row/card action buttons: outlined, quiet, consistent. */
+#markguard-admin-app .mg-preset-card__actions .components-button,
+#markguard-admin-app .mg-row-actions .components-button {
+	min-height: 34px;
+	height: auto;
+	padding: 0 12px;
+	border-radius: var( --mg-radius-input );
+	background: transparent;
+	color: var( --mg-text );
+	box-shadow: inset 0 0 0 1px var( --mg-field-border );
+	font-size: 13.5px;
+}
+#markguard-admin-app .mg-preset-card__actions .components-button:hover:not( :disabled ),
+#markguard-admin-app .mg-row-actions .components-button:hover:not( :disabled ) {
+	box-shadow: inset 0 0 0 1px var( --mg-link );
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+}
+#markguard-admin-app .mg-preset-card__actions .components-button.is-destructive,
+#markguard-admin-app .mg-row-actions .components-button.is-destructive {
+	color: var( --mg-danger );
+}
+#markguard-admin-app .mg-preset-card__actions .components-button.is-destructive:hover:not( :disabled ),
+#markguard-admin-app .mg-row-actions .components-button.is-destructive:hover:not( :disabled ) {
+	box-shadow: inset 0 0 0 1px var( --mg-danger );
+	background: var( --mg-danger-bg );
+	color: var( --mg-danger );
+}
+
+/* Segmented control (watermark: Text / Logo image). The chosen option is a
+   solid brand pill, clear in both themes. */
+#markguard-admin-app .components-toggle-group-control,
+.components-modal__frame.mg-editor-modal .components-toggle-group-control {
+	border-color: var( --mg-field-border ) !important;
+	background: var( --mg-field-bg );
+	min-height: 42px;
+}
+#markguard-admin-app .components-toggle-group-control button,
+.components-modal__frame.mg-editor-modal .components-toggle-group-control button {
+	color: var( --mg-text-muted );
+	font-family: var( --mg-font );
+	font-weight: 700;
+}
+#markguard-admin-app .components-toggle-group-control button[aria-checked="true"],
+.components-modal__frame.mg-editor-modal .components-toggle-group-control button[aria-checked="true"] {
+	background: var( --mg-brand );
+	color: var( --mg-on-brand );
+	border-radius: 6px;
+}
+/* WordPress draws its own sliding indicator as a pseudo-element; ours replaces it. */
+#markguard-admin-app .components-toggle-group-control::before,
+.components-modal__frame.mg-editor-modal .components-toggle-group-control::before {
+	display: none;
+}
+
+/* ========================================================================
+   Modals: themed like the page (light or dark), our font, roomy footer
+   ======================================================================== */
+.components-modal__frame.mg-editor-modal,
+.mg-confirm.components-modal__frame {
+	background: var( --mg-surface );
+	color: var( --mg-text );
+	border-radius: 16px;
+	box-shadow: var( --mg-shadow-pop );
+}
+.mg-editor-modal .components-modal__header,
+.mg-confirm .components-modal__header {
+	background: var( --mg-surface );
+	border-bottom: 1px solid var( --mg-border );
+}
+.mg-editor-modal .components-modal__header-heading,
+.mg-confirm .components-modal__header-heading {
+	color: var( --mg-text );
+	font-family: var( --mg-font );
+	font-size: 20px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+}
+.mg-editor-modal .components-modal__header .components-button,
+.mg-confirm .components-modal__header .components-button {
+	color: var( --mg-text );
+}
+.mg-editor-modal .components-modal__content,
+.mg-confirm .components-modal__content {
+	background: var( --mg-surface );
+	color: var( --mg-text );
+}
+.mg-confirm.components-modal__frame {
+	width: min( 520px, 92vw );
+	font-family: var( --mg-font );
+}
+.mg-confirm__body {
+	font-size: 15px;
+	line-height: 1.6;
+}
+.mg-confirm__body p {
+	margin: 0 0 10px;
+}
+.mg-confirm__footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 18px;
+}
+
+.mg-editor-modal.components-modal__frame {
+	width: min( 960px, 94vw );
+	max-width: 960px;
+	max-height: 92vh;
+}
+.mg-editor-modal--narrow.components-modal__frame {
+	width: min( 640px, 94vw );
+	max-width: 640px;
 }
 .mg-editor {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: var( --mg-space-5 );
+	gap: 28px;
 	align-items: start;
 }
 .mg-editor__controls {
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-4 );
+	gap: 20px;
 }
 .mg-editor__preview {
 	position: sticky;
@@ -467,70 +1315,59 @@
 .mg-editor__footer {
 	position: sticky;
 	bottom: 0;
-	background: var( --mg-surface );
+	z-index: 1;
+	/* Also covers the modal's bottom padding, so scrolled content never peeks
+	   out underneath the buttons. */
+	box-shadow: 0 32px 0 0 var( --mg-surface );
 	display: flex;
 	justify-content: flex-end;
-	gap: var( --mg-space-3 );
-	margin-top: var( --mg-space-5 );
-	padding: var( --mg-space-4 ) 0 var( --mg-space-1 );
+	gap: 10px;
+	margin-top: 24px;
+	padding: 16px 0 4px;
+	background: var( --mg-surface );
 	border-top: 1px solid var( --mg-border );
-	z-index: 1;
+}
+.mg-editor__section {
+	padding-top: 18px;
+	border-top: 1px solid var( --mg-border );
+}
+#markguard-admin-app .mg-editor__section-title,
+.mg-editor-modal .mg-editor__section-title {
+	margin: 0 0 12px;
+	font-size: 15px;
+	font-weight: 800;
 }
 @media ( max-width: 782px ) {
 	.mg-editor {
 		grid-template-columns: 1fr;
 	}
+	.mg-editor__preview {
+		position: static;
+	}
 }
 
-.mg-field {
-	display: flex;
-	flex-direction: column;
-	gap: var( --mg-space-2 );
-}
-.mg-field__label {
-	font-size: 12px;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: var( --mg-text-muted );
-}
-.mg-textarea {
-	width: 100%;
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-input );
-	background: var( --mg-surface );
-	color: var( --mg-text );
-	padding: 8px 10px;
-	font: inherit;
-	resize: vertical;
-}
-.mg-textarea:focus {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 0;
-	border-color: var( --mg-primary );
-}
 .mg-color-field {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 8px;
 }
 .mg-color-input {
-	width: 44px;
-	height: 32px;
-	padding: 0;
-	border: 1px solid var( --mg-border );
+	width: 52px;
+	height: 42px;
+	padding: 3px;
+	border: 1px solid var( --mg-field-border );
 	border-radius: var( --mg-radius-input );
-	background: none;
+	background: var( --mg-field-bg );
 	cursor: pointer;
 }
 .mg-overlay-thumb {
-	max-width: 120px;
-	max-height: 80px;
+	max-width: 140px;
+	max-height: 90px;
 	border-radius: var( --mg-radius-input );
 	border: 1px solid var( --mg-border );
 }
 
-/* ---- Token chips ---- */
+/* ---- Token chips ("Insert: Email, Order #, …") ---- */
 .mg-tokens {
 	display: flex;
 	flex-wrap: wrap;
@@ -538,104 +1375,109 @@
 	gap: 6px;
 }
 .mg-tokens__label {
-	font-size: 12px;
+	font-size: 13px;
+	font-weight: 700;
 	color: var( --mg-text-muted );
+	margin-right: 2px;
 }
 .mg-token-chip {
-	font-size: 12px;
-	font-weight: 500;
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
+	font-family: var( --mg-font );
+	font-size: 13px;
+	font-weight: 700;
+	color: var( --mg-link );
+	background: var( --mg-chip-bg );
 	border: 1px solid transparent;
 	border-radius: var( --mg-radius-chip );
-	padding: 3px 8px;
+	padding: 4px 11px;
 	cursor: pointer;
 }
 .mg-token-chip:hover {
-	border-color: var( --mg-primary );
+	border-color: var( --mg-link );
 }
 .mg-token-chip:focus-visible {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 1px;
+	outline: 2px solid var( --mg-focus );
+	outline-offset: 2px;
 }
 
 /* ---- Position grid ---- */
 .mg-position-grid {
 	display: grid;
 	grid-template-columns: repeat( 3, 1fr );
-	gap: 4px;
-	width: 120px;
+	gap: 5px;
+	width: 132px;
 	aspect-ratio: 3 / 2;
 }
 .mg-position-cell {
-	border: 1px solid var( --mg-border );
-	border-radius: 4px;
-	background: var( --mg-surface-2 );
-	cursor: pointer;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 0;
+	border: 1px solid var( --mg-field-border );
+	border-radius: 6px;
+	background: var( --mg-field-bg );
+	cursor: pointer;
 }
 .mg-position-cell:hover {
-	border-color: var( --mg-primary );
+	border-color: var( --mg-link );
 }
 .mg-position-cell.is-active {
-	background: var( --mg-primary-soft );
-	border-color: var( --mg-primary );
+	background: var( --mg-chip-bg );
+	border-color: var( --mg-link );
+	box-shadow: inset 0 0 0 1px var( --mg-link );
 }
 .mg-position-cell:focus-visible {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 1px;
+	outline: 2px solid var( --mg-focus );
+	outline-offset: 2px;
 }
 .mg-position-dot {
-	width: 6px;
-	height: 6px;
+	width: 7px;
+	height: 7px;
 	border-radius: 50%;
-	background: var( --mg-text-muted );
+	background: var( --mg-text-faint );
 }
 .mg-position-cell.is-active .mg-position-dot {
-	background: var( --mg-primary );
+	background: var( --mg-link );
+	width: 9px;
+	height: 9px;
 }
 
 /* ---- Live preview ---- */
 .mg-preview {
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-3 );
+	gap: 12px;
 }
 .mg-preview__stage {
 	position: relative;
-	border-radius: var( --mg-radius-card );
-	overflow: hidden;
-	border: 1px solid var( --mg-border );
 	max-width: 100%;
+	overflow: hidden;
+	border-radius: 12px;
+	border: 1px solid var( --mg-border );
 }
 .mg-preview__canvas {
 	position: absolute;
 	inset: 0;
 	display: flex;
-	background: linear-gradient( 135deg, #5a6e8c 0%, #a0b0c8 100% );
+	overflow: hidden;
 	background-image:
-		linear-gradient( 135deg, #5a6e8c 0%, #a0b0c8 100% ),
+		linear-gradient( 135deg, #3f6b5d 0%, #9fc3b5 100% ),
 		repeating-linear-gradient( 0deg, rgba( 255, 255, 255, 0.08 ) 0 1px, transparent 1px 50px ),
 		repeating-linear-gradient( 90deg, rgba( 255, 255, 255, 0.08 ) 0 1px, transparent 1px 50px );
-	overflow: hidden;
 }
 .mg-preview__text {
-	font-weight: 700;
-	white-space: nowrap;
-	text-shadow: 0 1px 2px rgba( 0, 0, 0, 0.35 );
 	max-width: 95%;
 	overflow: hidden;
+	font-weight: 700;
+	white-space: nowrap;
 	text-overflow: ellipsis;
+	text-shadow: 0 1px 2px rgba( 0, 0, 0, 0.35 );
 }
 .mg-preview__placeholder {
-	color: #fff;
-	font-size: 13px;
-	background: rgba( 0, 0, 0, 0.3 );
 	padding: 6px 12px;
 	border-radius: 6px;
+	background: rgba( 0, 0, 0, 0.35 );
+	color: #ffffff;
+	font-size: 13px;
 }
 .mg-preview__real {
 	display: block;
@@ -646,130 +1488,127 @@
 .mg-preview__actions {
 	display: flex;
 	align-items: center;
-	gap: var( --mg-space-3 );
+	gap: 12px;
 	flex-wrap: wrap;
 }
 .mg-preview__badge {
-	font-size: 11px;
-	font-weight: 600;
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
+	font-size: 12px;
+	font-weight: 700;
+	color: var( --mg-link );
+	background: var( --mg-chip-bg );
 	border-radius: var( --mg-radius-chip );
-	padding: 3px 8px;
+	padding: 3px 10px;
 }
 .mg-preview__err {
-	font-size: 12px;
+	font-size: 13px;
 	color: var( --mg-danger );
 }
 .mg-preview__note {
-	font-size: 12px;
-	color: var( --mg-text-muted );
 	margin: 0;
-}
-
-/* ---- Narrow modal + shared form ---- */
-.mg-editor-modal--narrow.components-modal__frame {
-	width: min( 640px, 92vw );
-	max-width: 640px;
-}
-
-/* ---- Dark-surface search input ---- */
-/* Scoped under the app id so wp-admin's default input[type=search] styles
-   (which force a white background) do not win the cascade. */
-#markguard-admin-app input.mg-search {
-	width: 100%;
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-input );
-	background: var( --mg-surface );
-	color: var( --mg-text );
-	padding: 9px 12px;
-	font: inherit;
-	box-shadow: none;
-}
-#markguard-admin-app input.mg-search::placeholder {
+	font-size: 13px;
 	color: var( --mg-text-muted );
 }
-#markguard-admin-app input.mg-search:focus {
-	outline: 2px solid var( --mg-primary );
-	outline-offset: 0;
-	border-color: var( --mg-primary );
-	box-shadow: none;
-}
 
-/* ---- Cohesive outlined action buttons on cards + table rows ---- */
-.mg-preset-card__actions .components-button,
-.mg-row-actions .components-button {
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-input );
-	background: transparent;
-	color: var( --mg-text );
-	font-weight: 500;
-	height: 30px;
-	padding: 0 12px;
-}
-.mg-preset-card__actions .components-button:hover:not( :disabled ),
-.mg-row-actions .components-button:hover:not( :disabled ) {
-	border-color: var( --mg-primary );
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
-}
-.mg-preset-card__actions .components-button.is-destructive,
-.mg-row-actions .components-button.is-destructive {
-	color: #f87171;
-}
-.mg-preset-card__actions .components-button.is-destructive:hover:not( :disabled ),
-.mg-row-actions .components-button.is-destructive:hover:not( :disabled ) {
-	border-color: var( --mg-danger );
-	background: var( --mg-danger );
-	color: #ffffff;
-}
-.mg-form {
+/* ========================================================================
+   Cards for watermarks and download rules
+   ======================================================================== */
+.mg-preset-card {
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-4 );
+	gap: 10px;
 }
-.mg-field__hint {
-	font-size: 12px;
-	color: var( --mg-text-muted );
+.mg-preset-card__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+}
+#markguard-admin-app .mg-preset-card__name {
 	margin: 0;
+	padding: 0;
+	font-size: 16.5px;
+	font-weight: 800;
+	line-height: 1.3;
 }
-.mg-roles {
-	display: grid;
-	grid-template-columns: repeat( auto-fit, minmax( 140px, 1fr ) );
-	gap: 4px 16px;
+.mg-preset-card__summary {
+	margin: 0;
+	color: var( --mg-text );
+	font-size: 14.5px;
+	word-break: break-word;
 }
+.mg-preset-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	color: var( --mg-text-muted );
+	font-size: 13.5px;
+}
+.mg-preset-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: auto;
+	padding-top: 6px;
+}
+.mg-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 10px;
+	border-radius: var( --mg-radius-chip );
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+	font-size: 12.5px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.mg-badge--muted {
+	background: var( --mg-surface-2 );
+	color: var( --mg-text-muted );
+}
+.mg-badge--warn {
+	background: var( --mg-warning-bg );
+	color: var( --mg-warning );
+}
+.mg-badge--pro {
+	background: var( --mg-brand );
+	color: var( --mg-on-brand );
+}
+
 .mg-summary-box {
-	background: var( --mg-primary-soft );
-	border-radius: var( --mg-radius-input );
-	padding: var( --mg-space-3 ) var( --mg-space-4 );
+	padding: 14px 16px;
+	border-radius: 10px;
+	background: var( --mg-chip-bg );
 }
 .mg-summary-box__text {
 	margin: 4px 0 0;
-	font-size: 14px;
+	font-size: 15px;
 	color: var( --mg-text );
 }
-.mg-badge--muted {
+.mg-roles {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 150px, 1fr ) );
+	gap: 8px 18px;
+}
+.mg-policy-summary {
 	color: var( --mg-text-muted );
-	background: var( --mg-surface-2 );
 }
 
 /* ---- Link box ---- */
 .mg-linkbox {
 	display: flex;
-	gap: var( --mg-space-2 );
+	gap: 8px;
 }
-.mg-linkbox__input {
+#markguard-admin-app .mg-linkbox__input,
+.components-modal__frame.mg-editor-modal .mg-linkbox__input {
 	flex: 1;
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-input );
-	padding: 6px 10px;
-	font: inherit;
-	font-size: 12px;
 	background: var( --mg-surface-2 );
-	color: var( --mg-text );
+	font-size: 13px;
 }
 
-/* ---- Table ---- */
+/* ========================================================================
+   Table
+   ======================================================================== */
 .mg-table-wrap {
 	overflow-x: auto;
 	padding: 0;
@@ -777,107 +1616,93 @@
 .mg-table {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 14px;
+	font-size: 14.5px;
 }
 .mg-table th,
 .mg-table td {
-	text-align: left;
-	padding: 10px 12px;
+	padding: 13px 14px;
 	border-bottom: 1px solid var( --mg-border );
+	text-align: left;
 	white-space: nowrap;
 	vertical-align: middle;
 }
-/* Let the filename column absorb slack and truncate, so the table fits the
-   card on normal widths (the wrapper still scrolls on very narrow screens). */
+.mg-table tbody tr:last-child td {
+	border-bottom: 0;
+}
 .mg-table th:first-child,
 .mg-table td:first-child {
 	width: 100%;
 	white-space: normal;
 }
 .mg-table th {
-	font-size: 11px;
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: var( --mg-text-muted );
 	background: var( --mg-surface-2 );
+	color: var( --mg-text-muted );
+	font-size: 13px;
+	font-weight: 800;
 }
 .mg-table tbody tr:hover {
 	background: var( --mg-surface-2 );
 }
 .mg-table__name {
-	font-weight: 600;
-	max-width: 260px;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	min-width: 200px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+.mg-table__sub {
+	display: block;
+	margin-top: 2px;
+	color: var( --mg-text-muted );
+	font-size: 13px;
+	font-weight: 400;
 }
 .mg-table .mg-num {
 	text-align: right;
+	font-variant-numeric: tabular-nums;
 }
 .mg-danger-text {
 	color: var( --mg-danger );
-	font-weight: 600;
+	font-weight: 800;
 }
-/* Keep the actions column from wrapping and hold the button row centered. */
 .mg-actions-cell {
 	white-space: nowrap;
 }
 .mg-row-actions {
 	display: flex;
-	gap: 4px;
 	align-items: center;
+	gap: 6px;
 }
 .mg-pager {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: var( --mg-space-3 );
-	padding: var( --mg-space-3 ) var( --mg-space-4 );
-	font-size: 13px;
+	gap: 12px;
+	padding: 14px 16px;
+	border-top: 1px solid var( --mg-border );
 	color: var( --mg-text-muted );
-}
-.mg-policy-summary {
-	color: var( --mg-text-muted );
+	font-size: 13.5px;
 }
 
-/* ---- Settings tabs ---- */
-.mg-tabs .components-tab-panel__tabs {
-	border-bottom: 1px solid var( --mg-border );
-	margin-bottom: var( --mg-space-5 );
-	gap: 4px;
-}
-.mg-tabs .components-tab-panel__tabs-item {
-	color: var( --mg-text-muted );
-}
-/* WP's default tab hover darkens the label (invisible on the dark theme); keep
-   it themed in both modes. */
-.mg-tabs .components-tab-panel__tabs-item:hover {
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
-}
-.mg-tabs .components-tab-panel__tabs-item.is-active {
-	color: var( --mg-primary );
-}
-.mg-tab-body {
-	max-width: 640px;
-}
+/* ========================================================================
+   Settings bits, lists, empty states
+   ======================================================================== */
 .mg-divider {
 	border: 0;
 	border-top: 1px solid var( --mg-border );
-	margin: var( --mg-space-5 ) 0;
+	margin: 26px 0;
 }
-.mg-tab-body code {
+.mg-tab-body code,
+.mg-notice code {
+	padding: 2px 7px;
+	border-radius: 6px;
 	background: var( --mg-surface-2 );
 	color: var( --mg-text );
-	padding: 2px 6px;
-	border-radius: var( --mg-radius-chip );
 	font-size: 13px;
 }
 .mg-list {
-	margin: var( --mg-space-2 ) 0;
+	margin: 8px 0;
 	padding-left: 22px;
 	color: var( --mg-text );
-	font-size: 14px;
+	font-size: 14.5px;
 	line-height: 1.7;
 	list-style: disc outside;
 }
@@ -888,164 +1713,160 @@
 .mg-caps-grid {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: var( --mg-space-6 );
+	gap: 32px;
+}
+.mg-caps-grid .mg-field__label {
+	display: block;
+	margin-bottom: 12px;
+}
+.mg-caps-grid .components-checkbox-control {
+	margin-bottom: 10px;
 }
 @media ( max-width: 600px ) {
 	.mg-caps-grid {
 		grid-template-columns: 1fr;
 	}
 }
-/* Give the checklist column a legible header gap and space each role row. */
-.mg-caps-grid .mg-field__label {
-	display: block;
-	margin-bottom: var( --mg-space-3 );
-}
-.mg-caps-grid .components-checkbox-control {
-	margin-bottom: 10px;
-}
-/* The About panel's uninstall label sits above its bullet list. */
 .mg-tab-body > .mg-field__label {
 	display: block;
-	margin-top: var( --mg-space-4 );
-	margin-bottom: var( --mg-space-2 );
+	margin-top: 18px;
+	margin-bottom: 8px;
 }
 
-/* ---- Placeholder (8.0 only) ---- */
 .mg-placeholder {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	gap: 12px;
+	padding: 40px 24px;
 	text-align: center;
-	gap: var( --mg-space-3 );
-	padding: var( --mg-space-6 );
 	color: var( --mg-text-muted );
 }
+.mg-placeholder p {
+	margin: 0;
+	max-width: 52ch;
+	font-size: 14.5px;
+}
 .mg-placeholder__badge {
-	font-size: 12px;
-	font-weight: 600;
-	color: var( --mg-primary );
-	background: var( --mg-primary-soft );
+	padding: 4px 12px;
 	border-radius: var( --mg-radius-chip );
-	padding: 4px 10px;
+	background: var( --mg-chip-bg );
+	color: var( --mg-link );
+	font-size: 13px;
+	font-weight: 800;
 }
 
 /* ---- Blocks hub ---- */
 .mg-block-card {
-	margin-bottom: var( --mg-space-4 );
+	margin-bottom: 18px;
 }
 .mg-block-card__head {
 	display: flex;
 	align-items: flex-start;
-	gap: var( --mg-space-4 );
+	gap: 16px;
 }
 .mg-block-card__icon.dashicons {
-	font-size: 28px;
-	width: 28px;
-	height: 28px;
-	color: var( --mg-primary );
+	width: 30px;
+	height: 30px;
 	flex: 0 0 auto;
+	font-size: 30px;
+	color: var( --mg-link );
 }
 .mg-block-card__text {
 	flex: 1 1 auto;
 	min-width: 0;
 }
-.mg-block-card__title {
+#markguard-admin-app .mg-block-card__title {
 	display: flex;
 	align-items: center;
-	gap: var( --mg-space-3 );
-	font-size: 16px;
-	font-weight: 700;
+	gap: 12px;
 	margin: 0 0 4px;
+	padding: 0;
+	font-size: 16.5px;
+	font-weight: 800;
 }
 .mg-block-card__desc {
-	color: var( --mg-text-muted );
-	font-size: 14px;
 	margin: 0;
-}
-.mg-badge--pro {
-	background: var( --mg-primary );
-	color: var( --mg-primary-fg );
+	color: var( --mg-text-muted );
+	font-size: 14.5px;
 }
 .mg-block-card__body {
-	margin-top: var( --mg-space-5 );
-	padding-top: var( --mg-space-5 );
+	max-width: 580px;
+	margin-top: 22px;
+	padding-top: 22px;
 	border-top: 1px solid var( --mg-border );
-	max-width: 560px;
 }
 
-/* ---- Analytics: range segmented control ---- */
+/* ========================================================================
+   Analytics
+   ======================================================================== */
 .mg-range {
 	display: inline-flex;
-	background: var( --mg-surface-2 );
-	border: 1px solid var( --mg-border );
-	border-radius: var( --mg-radius-input );
-	padding: 2px;
 	gap: 2px;
+	padding: 3px;
+	border: 1px solid var( --mg-field-border );
+	border-radius: 10px;
+	background: var( --mg-surface );
 }
-.mg-range__btn {
+#markguard-admin-app .mg-range__btn {
 	appearance: none;
+	padding: 7px 14px;
 	border: 0;
+	border-radius: 7px;
 	background: transparent;
 	color: var( --mg-text-muted );
 	font: inherit;
-	font-size: 13px;
-	font-weight: 600;
-	padding: 5px 12px;
-	border-radius: 6px;
+	font-size: 13.5px;
+	font-weight: 700;
 	cursor: pointer;
-	transition: background 0.12s ease, color 0.12s ease;
 }
-.mg-range__btn:hover {
+#markguard-admin-app .mg-range__btn:hover {
 	color: var( --mg-text );
+	background: var( --mg-surface-2 );
 }
-.mg-range__btn.is-active {
-	background: var( --mg-primary );
-	color: var( --mg-primary-fg );
+#markguard-admin-app .mg-range__btn.is-active {
+	background: var( --mg-brand );
+	color: var( --mg-on-brand );
 }
-.mg-range__btn:focus-visible {
-	outline: 2px solid var( --mg-primary );
+#markguard-admin-app .mg-range__btn:focus-visible {
+	outline: 2px solid var( --mg-focus );
 	outline-offset: 1px;
 }
-
-/* ---- Analytics: charts ---- */
 .mg-grid--charts {
 	grid-template-columns: 1fr 1fr;
 	align-items: start;
-	margin-top: 0;
 }
 .mg-analytics__note {
+	margin: 24px 0 0;
 	color: var( --mg-text-muted );
-	font-size: 13px;
-	margin: var( --mg-space-5 ) 0 0;
+	font-size: 13.5px;
 }
-/* Fade the panels slightly while a new range is loading, without layout shift. */
 .mg-fadeable {
 	transition: opacity 0.15s ease;
 }
 .mg-fadeable.is-loading {
 	opacity: 0.55;
 }
-
 .mg-chart {
 	margin: 0;
 }
 .mg-chart__legend {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var( --mg-space-4 );
-	margin: 0 0 var( --mg-space-4 );
+	gap: 16px;
+	margin: 0 0 16px;
 	padding: 0;
 }
 .mg-chart__legend--tight {
-	margin-bottom: var( --mg-space-3 );
+	margin-bottom: 12px;
 }
 .mg-legend-item {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 13px;
 	color: var( --mg-text-muted );
+	font-size: 13.5px;
 }
 .mg-legend-line {
 	display: block;
@@ -1053,8 +1874,8 @@
 .mg-dot {
 	width: 10px;
 	height: 10px;
-	border-radius: 50%;
 	flex: 0 0 auto;
+	border-radius: 50%;
 }
 .mg-chart__plot {
 	position: relative;
@@ -1067,25 +1888,26 @@
 }
 .mg-chart__axis {
 	fill: var( --mg-text-muted );
-	font-size: 11px;
+	font-family: var( --mg-font );
+	font-size: 11.5px;
 }
 .mg-chart__tip {
 	position: absolute;
 	top: 4px;
-	pointer-events: none;
-	background: var( --mg-surface );
+	z-index: 5;
+	min-width: 130px;
+	padding: 9px 11px;
 	border: 1px solid var( --mg-border );
 	border-radius: var( --mg-radius-input );
+	background: var( --mg-surface );
 	box-shadow: var( --mg-shadow-pop );
-	padding: 8px 10px;
-	font-size: 12px;
-	min-width: 120px;
-	z-index: 5;
+	font-size: 13px;
+	pointer-events: none;
 }
 .mg-chart__tip-date {
-	font-weight: 700;
-	color: var( --mg-text );
 	margin-bottom: 4px;
+	color: var( --mg-text );
+	font-weight: 800;
 }
 .mg-chart__tip-row {
 	display: flex;
@@ -1098,91 +1920,120 @@
 	color: var( --mg-text );
 }
 .mg-chart__data {
-	margin-top: var( --mg-space-4 );
+	margin-top: 16px;
 }
 .mg-chart__data > summary {
+	color: var( --mg-link );
+	font-size: 13.5px;
+	font-weight: 700;
 	cursor: pointer;
-	font-size: 13px;
-	color: var( --mg-primary );
 	user-select: none;
 }
 .mg-chart__data[open] > summary {
-	margin-bottom: var( --mg-space-3 );
+	margin-bottom: 12px;
 }
-
-/* Horizontal bars (busiest files, denial reasons) */
 .mg-bars {
-	list-style: none;
-	margin: 0;
-	padding: 0;
 	display: flex;
 	flex-direction: column;
-	gap: var( --mg-space-4 );
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 .mg-bars__head {
 	display: flex;
-	justify-content: space-between;
 	align-items: baseline;
-	gap: var( --mg-space-3 );
+	justify-content: space-between;
+	gap: 12px;
 	margin-bottom: 6px;
 }
 .mg-bars__label {
-	font-size: 13px;
-	color: var( --mg-text );
+	min-width: 0;
 	overflow: hidden;
+	color: var( --mg-text );
+	font-size: 13.5px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	min-width: 0;
 }
 .mg-bars__value {
-	font-size: 13px;
-	font-weight: 700;
-	color: var( --mg-text );
 	flex: 0 0 auto;
+	color: var( --mg-text );
+	font-size: 13.5px;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
 }
 .mg-bars__track {
 	display: flex;
 	gap: 2px;
 	height: 12px;
-	background: var( --mg-surface-2 );
-	border-radius: 6px;
 	overflow: hidden;
+	border-radius: 6px;
+	background: var( --mg-surface-2 );
 }
 .mg-bars__seg {
 	height: 100%;
-	border-radius: 4px;
 	min-width: 3px;
-	transition: filter 0.12s ease;
-}
-.mg-bars__seg:hover {
-	filter: brightness( 1.08 );
+	border-radius: 4px;
 }
 
-/* ---- Responsive ---- */
-/* WordPress's admin bar is taller (46px) below 782px; keep the .mg-app
-   viewport min-height correct so short screens still fill the window. */
+/* Snackbars: our font. */
+#markguard-admin-app .components-snackbar {
+	font-family: var( --mg-font );
+	font-weight: 600;
+}
+
+/* ========================================================================
+   Responsive + motion
+   ======================================================================== */
 @media screen and ( max-width: 782px ) {
 	#markguard-admin-app {
 		--mg-adminbar-h: 46px;
 	}
 }
-@media ( max-width: 900px ) {
+@media ( max-width: 960px ) {
 	.mg-app {
-		grid-template-columns: var( --mg-sidebar-w-collapsed ) 1fr;
+		grid-template-columns: var( --mg-sidebar-w-collapsed ) minmax( 0, 1fr );
 	}
-	.mg-brand__name,
-	.mg-brand__version,
+	.mg-brand {
+		justify-content: center;
+		padding: 0 8px;
+	}
+	/* Visually hidden, not display:none, so the icon-only buttons keep their
+	   names for screen readers. */
+	.mg-brand__text,
 	.mg-nav__label,
-	.mg-sidebar__footer {
-		display: none;
+	.mg-rail-btn__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect( 0, 0, 0, 0 );
+		white-space: nowrap;
+		border: 0;
+	}
+	#markguard-admin-app .mg-nav__item {
+		justify-content: center;
+		padding: 10px 0;
+	}
+	.mg-main {
+		padding: 24px 20px 48px;
 	}
 	.mg-grid--charts {
 		grid-template-columns: 1fr;
 	}
 }
-
 @media ( prefers-reduced-motion: no-preference ) {
-	.mg-nav__item {
-		transition: background 0.12s ease, color 0.12s ease;
+	#markguard-admin-app .mg-nav__item,
+	.mg-goal,
+	#markguard-admin-app .mg-subtab {
+		transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+	}
+}
+@media ( prefers-reduced-motion: reduce ) {
+	.mg-goal,
+	.mg-fadeable {
+		transition: none;
 	}
 }

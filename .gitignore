@@ -11,6 +11,7 @@
 # reviewer correspondence). Remove these lines if you want them public.
 ROADMAP.md
 SUBMISSION-NOTE.md
+PRO-PLAN.md
 
 # Local caches / OS cruft
 .phpunit.result.cache

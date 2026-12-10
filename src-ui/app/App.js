@@ -1,46 +1,46 @@
 /**
- * RayEtun Media Protection admin shell: sidebar + routed main column. Hash-based routing keeps
- * deep links working without a router dependency.
+ * Admin shell: the rail + the routed main column. Hash routing keeps deep links
+ * working without a router dependency.
  */
 import { useState, useEffect, useRef } from '@wordpress/element';
 import Sidebar from '../components/Sidebar';
-import { ROUTES, routeFromHash } from './routes';
+import { ROUTES, parseHash, goTo } from './routes';
 
 export default function App() {
-	const [ current, setCurrent ] = useState( routeFromHash() );
+	const [ route, setRoute ] = useState( parseHash() );
 	const [ announce, setAnnounce ] = useState( '' );
 	const firstRender = useRef( true );
 
 	useEffect( () => {
-		const onHashChange = () => setCurrent( routeFromHash() );
+		const onHashChange = () => setRoute( parseHash() );
 		window.addEventListener( 'hashchange', onHashChange );
 		return () => window.removeEventListener( 'hashchange', onHashChange );
 	}, [] );
 
-	const navigate = ( key ) => {
-		window.location.hash = `#/${ key }`;
-		setCurrent( key );
-	};
-
-	const active = ROUTES.find( ( r ) => r.key === current ) || ROUTES[ 0 ];
+	const active = ROUTES.find( ( r ) => r.key === route.key ) || ROUTES[ 0 ];
 	const Screen = active.component;
 
-	// Announce the screen name to assistive tech on navigation (a targeted live
-	// region — not aria-live on the whole main column, which would re-read the
-	// entire page on every change). Skip the initial render.
+	// On navigation (not the first load): announce the screen name through a
+	// targeted live region, and move focus to the new screen's heading so
+	// keyboard and screen-reader users land on it.
 	useEffect( () => {
 		if ( firstRender.current ) {
 			firstRender.current = false;
 			return;
 		}
 		setAnnounce( active.label );
-	}, [ current, active.label ] );
+		const heading = document.querySelector( '#mg-main h1' );
+		if ( heading ) {
+			heading.setAttribute( 'tabindex', '-1' );
+			heading.focus();
+		}
+	}, [ route.key, active.label ] );
 
 	return (
 		<div className="mg-app">
-			<Sidebar current={ current } onNavigate={ navigate } />
+			<Sidebar current={ route.key } onNavigate={ ( key ) => goTo( key ) } />
 			<main className="mg-main" id="mg-main">
-				<Screen />
+				<Screen sub={ route.sub } key={ route.key } />
 			</main>
 			<div className="screen-reader-text" role="status" aria-live="polite">{ announce }</div>
 		</div>

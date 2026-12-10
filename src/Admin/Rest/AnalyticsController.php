@@ -218,11 +218,11 @@ final class AnalyticsController extends AbstractController {
 	private function reason_labels(): array {
 		return [
 			'role'        => __( 'Role not allowed', 'rayetun-media-protection' ),
-			'logged-in'   => __( 'Not signed in', 'rayetun-media-protection' ),
-			'hotlink'     => __( 'Hotlink blocked', 'rayetun-media-protection' ),
-			'click-limit' => __( 'Click limit reached', 'rayetun-media-protection' ),
-			'expiration'  => __( 'Link expired', 'rayetun-media-protection' ),
-			'token-exp'   => __( 'Token expired', 'rayetun-media-protection' ),
+			'logged-in'   => __( 'Not logged in', 'rayetun-media-protection' ),
+			'hotlink'     => __( 'Linked from another website', 'rayetun-media-protection' ),
+			'click-limit' => __( 'Download limit reached', 'rayetun-media-protection' ),
+			'expiration'  => __( 'Link past its end date', 'rayetun-media-protection' ),
+			'token-exp'   => __( 'Link expired', 'rayetun-media-protection' ),
 			'other'       => __( 'Other', 'rayetun-media-protection' ),
 		];
 	}

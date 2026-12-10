@@ -123,6 +123,11 @@ final class SettingsController extends AbstractController {
 		$group = (string) $request->get_param( 'group' );
 
 		switch ( $group ) {
+			case 'theme':
+				// The rail's light/dark switch: saves only the theme.
+				$this->save_theme( (string) $request->get_param( 'theme' ) );
+				return new WP_REST_Response( [ 'theme' => $this->current_theme() ], 200 );
+
 			case 'general':
 				$this->save_theme( (string) $request->get_param( 'theme' ) );
 				$days = max( 1, min( 3650, (int) $request->get_param( 'logRetentionDays' ) ) );

@@ -81,7 +81,12 @@ final class ImageEngine implements WatermarkEngine {
 			: $rule->text;
 
 		if ( ImagickDetector::is_available() ) {
-			return $this->apply_with_imagick( $source_path, $rule, $text );
+			$result = $this->apply_with_imagick( $source_path, $rule, $text );
+			// Some hosts ship Imagick without working font or format support.
+			// GD can usually still do the job, so try it before giving up.
+			if ( $result->success || $result->skipped || ! extension_loaded( 'gd' ) ) {
+				return $result;
+			}
 		}
 		if ( extension_loaded( 'gd' ) ) {
 			return $this->apply_with_gd( $source_path, $rule, $image_type, $text );
@@ -146,8 +151,9 @@ final class ImageEngine implements WatermarkEngine {
 	private function build_text_overlay_imagick( WatermarkRule $rule, string $text ): ?\Imagick {
 		try {
 			$draw = new \ImagickDraw();
-			if ( null !== $rule->font_path && is_readable( $rule->font_path ) ) {
-				$draw->setFont( $rule->font_path );
+			$font = $this->font( $rule );
+			if ( null !== $font ) {
+				$draw->setFont( $font );
 			}
 			$draw->setFontSize( $rule->font_size );
 			$draw->setFillColor( new \ImagickPixel( $rule->font_color ) );
@@ -270,16 +276,30 @@ final class ImageEngine implements WatermarkEngine {
 		};
 	}
 
+	/**
+	 * The font for text watermarks: the rule's own font when set, otherwise
+	 * the bundled Atkinson Hyperlegible Next Bold, so text looks the same on
+	 * every host and does not depend on fonts installed on the server.
+	 */
+	private function font( WatermarkRule $rule ): ?string {
+		if ( null !== $rule->font_path && is_readable( $rule->font_path ) ) {
+			return $rule->font_path;
+		}
+		$bundled = MARKGUARD_DIR . '/assets/fonts/atkinson-hyperlegible-next-bold.ttf';
+		return is_readable( $bundled ) ? $bundled : null;
+	}
+
 	/** @return array{0: \GdImage|null, 1: int, 2: int} */
 	private function build_text_overlay_gd( WatermarkRule $rule, string $text ): array {
 		[ $r, $g, $b ] = Color::hex_to_rgb( $rule->font_color );
 
-		// Prefer TTF if we have a font path and imagettftext is available.
-		if ( function_exists( 'imagettftext' ) && null !== $rule->font_path && is_readable( $rule->font_path ) ) {
-			$bbox = imagettfbbox( $rule->font_size, 0, $rule->font_path, $text );
-			if ( false === $bbox ) {
-				return [ null, 0, 0 ];
-			}
+		// Prefer TTF if we have a font and imagettftext is available.
+		$font = $this->font( $rule );
+		$bbox = false;
+		if ( function_exists( 'imagettftext' ) && null !== $font ) {
+			$bbox = @imagettfbbox( $rule->font_size, 0, $font, $text ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- GD without FreeType warns; we fall back below.
+		}
+		if ( ! empty( $bbox ) ) {
 			$w = abs( $bbox[2] - $bbox[0] ) + 4;
 			$h = abs( $bbox[7] - $bbox[1] ) + 4;
 			$img = imagecreatetruecolor( $w, $h );
@@ -287,20 +307,37 @@ final class ImageEngine implements WatermarkEngine {
 			imagesavealpha( $img, true );
 			imagefill( $img, 0, 0, imagecolorallocatealpha( $img, 0, 0, 0, 127 ) );
 			$color = imagecolorallocate( $img, $r, $g, $b );
-			imagettftext( $img, $rule->font_size, 0, 2, $h - 2, $color, $rule->font_path, $text );
+			// Baseline sits one ascent below the top, so descenders are not cut off.
+			imagettftext( $img, $rule->font_size, 0, 2 - $bbox[0], 2 - $bbox[7], $color, $font, $text );
 			return [ $img, $w, $h ];
 		}
 
-		// Bitmap font fallback: imagestring() with GD font 5 (largest built-in).
+		// Last resort when GD has no FreeType: the largest built-in bitmap font,
+		// scaled up to roughly the chosen size. It only knows ASCII.
+		$text    = remove_accents( str_replace( [ '©', '®', '™', '·', '•', '–', '—' ], [ '(c)', '(R)', 'TM', '-', '-', '-', '-' ], $text ) );
+		$text    = (string) preg_replace( '/[^ -~]/', '', $text );
 		$font_id = 5;
-		$w = imagefontwidth( $font_id ) * max( 1, strlen( $text ) ) + 4;
-		$h = imagefontheight( $font_id ) + 4;
-		$img = imagecreatetruecolor( $w, $h );
+		$w       = imagefontwidth( $font_id ) * max( 1, strlen( $text ) ) + 4;
+		$h       = imagefontheight( $font_id ) + 4;
+		$img     = imagecreatetruecolor( $w, $h );
 		imagealphablending( $img, false );
 		imagesavealpha( $img, true );
 		imagefill( $img, 0, 0, imagecolorallocatealpha( $img, 0, 0, 0, 127 ) );
 		$color = imagecolorallocate( $img, $r, $g, $b );
 		imagestring( $img, $font_id, 2, 2, $text, $color );
+
+		$scale = max( 1.0, $rule->font_size / 13 );
+		if ( $scale > 1.0 ) {
+			$sw     = (int) round( $w * $scale );
+			$sh     = (int) round( $h * $scale );
+			$scaled = imagecreatetruecolor( $sw, $sh );
+			imagealphablending( $scaled, false );
+			imagesavealpha( $scaled, true );
+			imagefill( $scaled, 0, 0, imagecolorallocatealpha( $scaled, 0, 0, 0, 127 ) );
+			imagecopyresampled( $scaled, $img, 0, 0, 0, 0, $sw, $sh, $w, $h );
+			imagedestroy( $img );
+			return [ $scaled, $sw, $sh ];
+		}
 		return [ $img, $w, $h ];
 	}
 
@@ -357,6 +394,9 @@ final class ImageEngine implements WatermarkEngine {
 		imagesavealpha( $cut, true );
 		imagefill( $cut, 0, 0, imagecolorallocatealpha( $cut, 0, 0, 0, 127 ) );
 		imagecopy( $cut, $dst_im, 0, 0, $dst_x, $dst_y, $src_w, $src_h );
+		// Blend the overlay onto the background copy, so its transparent
+		// pixels keep the photo instead of turning black in the merge below.
+		imagealphablending( $cut, true );
 		imagecopy( $cut, $src_im, 0, 0, $src_x, $src_y, $src_w, $src_h );
 		$ok = imagecopymerge( $dst_im, $cut, $dst_x, $dst_y, 0, 0, $src_w, $src_h, $pct );
 		imagedestroy( $cut );

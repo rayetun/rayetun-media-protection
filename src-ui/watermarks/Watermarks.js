@@ -1,25 +1,47 @@
 /**
- * Watermarks screen — list of reusable presets with create/edit/duplicate/
- * delete, backed by the presets REST controller.
+ * Watermarks screen: your watermark designs. One of them is the default,
+ * used everywhere a watermark is stamped (new uploads, protected downloads,
+ * gallery previews and, unless the Store tab picks another, store downloads).
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect } from '@wordpress/element';
 import { Button, Spinner, Snackbar } from '@wordpress/components';
 import PageHeader from '../components/PageHeader';
+import ConfirmDialog from '../components/ConfirmDialog';
 import PresetEditor from './PresetEditor';
 import { mgFetch } from '../app/api';
 
+// Show fill-in codes as the words people chose them by.
+const TOKEN_WORDS = {
+	'{site}': __( '[site name]', 'rayetun-media-protection' ),
+	'{date}': __( '[date]', 'rayetun-media-protection' ),
+	'{datetime}': __( '[date and time]', 'rayetun-media-protection' ),
+	'{user_email}': __( '[downloader’s email]', 'rayetun-media-protection' ),
+	'{order_id}': __( '[order number]', 'rayetun-media-protection' ),
+	'{user_id}': __( '[user ID]', 'rayetun-media-protection' ),
+	'{user_ip}': __( '[IP address]', 'rayetun-media-protection' ),
+	'{download_id}': __( '[download code]', 'rayetun-media-protection' ),
+};
+
 function summary( rule ) {
 	if ( rule.type === 'image' ) {
-		return __( 'Image overlay', 'rayetun-media-protection' );
+		return __( 'Logo image', 'rayetun-media-protection' );
 	}
-	const text = rule.text || __( '(no text)', 'rayetun-media-protection' );
-	return text.length > 42 ? text.slice( 0, 42 ) + '…' : text;
+	let text = rule.text || __( '(no text)', 'rayetun-media-protection' );
+	Object.entries( TOKEN_WORDS ).forEach( ( [ token, words ] ) => {
+		text = text.split( token ).join( words );
+	} );
+	return text.length > 80 ? text.slice( 0, 80 ) + '…' : text;
+}
+
+function positionLabel( position ) {
+	return ( position || '' ).replace( '-', ' ' );
 }
 
 export default function Watermarks() {
 	const [ presets, setPresets ] = useState( null );
 	const [ editing, setEditing ] = useState( null ); // preset object, or {} for new
+	const [ deleting, setDeleting ] = useState( null );
 	const [ saving, setSaving ] = useState( false );
 	const [ notice, setNotice ] = useState( null );
 
@@ -39,22 +61,31 @@ export default function Watermarks() {
 			}
 			setEditing( null );
 			await load();
-			setNotice( __( 'Preset saved.', 'rayetun-media-protection' ) );
+			setNotice( __( 'Watermark saved.', 'rayetun-media-protection' ) );
 		} catch ( e ) {
-			setNotice( __( 'Could not save the preset.', 'rayetun-media-protection' ) );
+			setNotice( __( 'Could not save the watermark.', 'rayetun-media-protection' ) );
 		} finally {
 			setSaving( false );
 		}
 	};
 
-	const remove = async ( id ) => {
-		// eslint-disable-next-line no-alert
-		if ( ! window.confirm( __( 'Delete this preset?', 'rayetun-media-protection' ) ) ) {
-			return;
+	const makeDefault = async ( preset ) => {
+		const res = await mgFetch( `/watermark-presets/${ preset.id }/default`, { method: 'POST' } );
+		setPresets( res.presets );
+		/* translators: %s: watermark name */
+		setNotice( sprintf( __( '“%s” is now your default watermark.', 'rayetun-media-protection' ), preset.name ) );
+	};
+
+	const doDelete = async () => {
+		setSaving( true );
+		try {
+			await mgFetch( `/watermark-presets/${ deleting.id }`, { method: 'DELETE', data: { id: deleting.id } } );
+			setDeleting( null );
+			await load();
+			setNotice( __( 'Watermark deleted.', 'rayetun-media-protection' ) );
+		} finally {
+			setSaving( false );
 		}
-		await mgFetch( `/watermark-presets/${ id }`, { method: 'DELETE', data: { id } } );
-		await load();
-		setNotice( __( 'Preset deleted.', 'rayetun-media-protection' ) );
 	};
 
 	const duplicate = ( preset ) => {
@@ -69,11 +100,13 @@ export default function Watermarks() {
 		<>
 			<PageHeader
 				title={ __( 'Watermarks', 'rayetun-media-protection' ) }
-				subtitle={ __( 'Design reusable watermark presets, then apply them to uploads, files, and store downloads.', 'rayetun-media-protection' ) }
+				subtitle={ __( 'Design how your watermark looks. Your default watermark is used on new uploads, protected downloads, gallery previews and store downloads.', 'rayetun-media-protection' ) }
 				actions={
-					<Button variant="primary" onClick={ () => setEditing( {} ) }>
-						{ __( 'New preset', 'rayetun-media-protection' ) }
-					</Button>
+					presets && presets.length > 0 && (
+						<Button variant="primary" onClick={ () => setEditing( {} ) }>
+							{ __( 'New watermark', 'rayetun-media-protection' ) }
+						</Button>
+					)
 				}
 			/>
 
@@ -85,10 +118,10 @@ export default function Watermarks() {
 
 			{ presets && presets.length === 0 && (
 				<div className="mg-card mg-placeholder">
-					<span className="mg-placeholder__badge">{ __( 'No presets yet', 'rayetun-media-protection' ) }</span>
-					<p>{ __( 'Create your first watermark preset to brand images and stamp PDFs.', 'rayetun-media-protection' ) }</p>
+					<span className="mg-placeholder__badge">{ __( 'No watermark yet', 'rayetun-media-protection' ) }</span>
+					<p>{ __( 'Design your watermark once: your name, your logo, or a stamp showing who downloaded the file. You can see a live preview as you go.', 'rayetun-media-protection' ) }</p>
 					<Button variant="primary" onClick={ () => setEditing( {} ) }>
-						{ __( 'Create a preset', 'rayetun-media-protection' ) }
+						{ __( 'Design my watermark', 'rayetun-media-protection' ) }
 					</Button>
 				</div>
 			) }
@@ -99,26 +132,51 @@ export default function Watermarks() {
 						<div key={ p.id } className="mg-card mg-preset-card">
 							<div className="mg-preset-card__head">
 								<h3 className="mg-preset-card__name">{ p.name }</h3>
-								{ p.isDefaultUpload && (
-									<span className="mg-badge">{ __( 'Upload default', 'rayetun-media-protection' ) }</span>
+								{ p.isDefault && (
+									<span className="mg-badge">{ __( 'Default', 'rayetun-media-protection' ) }</span>
 								) }
 							</div>
 							<p className="mg-preset-card__summary">{ summary( p.rule ) }</p>
 							<div className="mg-preset-card__meta">
-								<span>{ p.rule.type === 'image' ? __( 'Image', 'rayetun-media-protection' ) : __( 'Text', 'rayetun-media-protection' ) }</span>
-								<span>·</span>
-								<span>{ p.rule.position }</span>
-								<span>·</span>
-								<span>{ p.rule.opacity }%</span>
+								<span>{ positionLabel( p.rule.position ) }</span>
+								<span aria-hidden="true">·</span>
+								<span>
+									{
+										/* translators: %d: opacity percentage */
+										sprintf( __( '%d%% solid', 'rayetun-media-protection' ), p.rule.opacity )
+									}
+								</span>
 							</div>
 							<div className="mg-preset-card__actions">
-								<Button variant="secondary" size="small" onClick={ () => setEditing( p ) }>
+								<Button
+									onClick={ () => setEditing( p ) }
+									aria-label={ sprintf( /* translators: %s: name of the item */ __( 'Edit %s', 'rayetun-media-protection' ), p.name ) }
+								>
 									{ __( 'Edit', 'rayetun-media-protection' ) }
 								</Button>
-								<Button variant="tertiary" size="small" onClick={ () => duplicate( p ) }>
+								{ ! p.isDefault && (
+									<Button
+										onClick={ () => makeDefault( p ) }
+										aria-label={ sprintf(
+											/* translators: %s: watermark name */
+											__( 'Make %s the default', 'rayetun-media-protection' ),
+											p.name
+										) }
+									>
+										{ __( 'Make default', 'rayetun-media-protection' ) }
+									</Button>
+								) }
+								<Button
+									onClick={ () => duplicate( p ) }
+									aria-label={ sprintf( /* translators: %s: name of the item */ __( 'Duplicate %s', 'rayetun-media-protection' ), p.name ) }
+								>
 									{ __( 'Duplicate', 'rayetun-media-protection' ) }
 								</Button>
-								<Button variant="tertiary" size="small" isDestructive onClick={ () => remove( p.id ) }>
+								<Button
+									isDestructive
+									onClick={ () => setDeleting( p ) }
+									aria-label={ sprintf( /* translators: %s: name of the item */ __( 'Delete %s', 'rayetun-media-protection' ), p.name ) }
+								>
 									{ __( 'Delete', 'rayetun-media-protection' ) }
 								</Button>
 							</div>
@@ -134,6 +192,24 @@ export default function Watermarks() {
 					onSave={ save }
 					saving={ saving }
 				/>
+			) }
+
+			{ deleting && (
+				<ConfirmDialog
+					title={ __( 'Delete this watermark?', 'rayetun-media-protection' ) }
+					confirmLabel={ __( 'Delete watermark', 'rayetun-media-protection' ) }
+					destructive
+					busy={ saving }
+					onCancel={ () => setDeleting( null ) }
+					onConfirm={ doDelete }
+				>
+					<p>
+						{ deleting.isDefault
+							? __( 'This is your default watermark. If you delete it, your oldest remaining watermark becomes the default; with none left, nothing is stamped.', 'rayetun-media-protection' )
+							: __( 'Anything set to use this watermark will use your default one instead.', 'rayetun-media-protection' ) }
+					</p>
+					<p>{ __( 'Files that were already watermarked are not changed.', 'rayetun-media-protection' ) }</p>
+				</ConfirmDialog>
 			) }
 
 			{ notice && <Snackbar onRemove={ () => setNotice( null ) }>{ notice }</Snackbar> }

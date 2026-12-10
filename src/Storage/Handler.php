@@ -17,13 +17,19 @@ declare( strict_types=1 );
 
 namespace Rayetun\MarkGuard\Storage;
 
+use Rayetun\MarkGuard\Access\AccessRequest;
 use Rayetun\MarkGuard\Access\AttemptLogger;
 use Rayetun\MarkGuard\Access\LinkFactory;
 use Rayetun\MarkGuard\Access\RequestFactory;
 use Rayetun\MarkGuard\Access\RuleEvaluator;
 use Rayetun\MarkGuard\Storage\Contracts\StorageBackend;
+use Rayetun\MarkGuard\Media\CleanCopyService;
+use Rayetun\MarkGuard\Plugin;
+use Rayetun\MarkGuard\Support\FeatureFlags;
 use Rayetun\MarkGuard\Support\SignedToken;
 use Rayetun\MarkGuard\Support\Signing;
+use Rayetun\MarkGuard\Watermark\Context;
+use Rayetun\MarkGuard\Watermark\PresetRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -122,8 +128,40 @@ final class Handler {
 
 		$this->logger->log( $file->id, $check['nonce'], 'served', '', $request, $ua );
 
-		$backend->stream( $file->storage_path, $file->original_filename, $file->mime_type );
+		$path = $this->stamped_copy( $file, $backend, $request, $check['nonce'] ) ?? $file->storage_path;
+		$backend->stream( $path, $file->original_filename, $file->mime_type );
 		exit;
+	}
+
+	/**
+	 * When "Watermark protected downloads" is on, stamp the default watermark
+	 * on a temporary copy for this downloader (their email, the date, …).
+	 * Clean originals (offered on purpose without a watermark), non-local
+	 * storage and unsupported types are served unchanged, and any failure
+	 * falls back to the stored file: a download is never broken by this.
+	 */
+	private function stamped_copy( ProtectedFile $file, StorageBackend $backend, AccessRequest $request, string $nonce ): ?string {
+		if ( ! ( new FeatureFlags() )->is_on( FeatureFlags::PROTECTED_WATERMARK ) || 'local' !== $backend->id() ) {
+			return null;
+		}
+		if ( $file->attachment_id > 0 && (int) get_post_meta( $file->attachment_id, CleanCopyService::META_KEY, true ) === $file->id ) {
+			return null;
+		}
+		$preset = ( new PresetRepository() )->effective_default();
+		if ( null === $preset ) {
+			return null;
+		}
+
+		$user    = $request->user_id > 0 ? get_userdata( $request->user_id ) : false;
+		$context = new Context(
+			user_id: $request->user_id,
+			user_email: $user ? (string) $user->user_email : null,
+			request_ip: '' !== $request->ip ? $request->ip : null,
+			attachment_id: $file->attachment_id > 0 ? $file->attachment_id : null,
+			download_signature: '' !== $nonce ? substr( $nonce, 0, 12 ) : null
+		);
+
+		return Plugin::instance()->personalized_file_service()->watermarked_copy( $file->storage_path, $preset->rule(), $context );
 	}
 
 	/**

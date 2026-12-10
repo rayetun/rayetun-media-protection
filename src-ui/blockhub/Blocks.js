@@ -30,7 +30,7 @@ export default function Blocks() {
 		<>
 			<PageHeader
 				title={ __( 'Blocks', 'rayetun-media-protection' ) }
-				subtitle={ __( 'RayEtun Media Protection editor blocks and their site-wide defaults. New blocks inherit these; each block can still override them.', 'rayetun-media-protection' ) }
+				subtitle={ __( 'Add these blocks to any page in the block editor. The settings here are the starting point for every new block; each block can still change them.', 'rayetun-media-protection' ) }
 			/>
 
 			{ ! blocks && <div className="mg-card mg-placeholder"><Spinner /></div> }

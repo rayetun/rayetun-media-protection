@@ -1,51 +1,51 @@
 /**
- * Quick-action cards that jump to the relevant screen.
+ * Shortcut cards to the most common jobs.
  */
 import { __ } from '@wordpress/i18n';
-import { Icon, image, lock, chartBar } from '@wordpress/icons';
-
-function navigate( key ) {
-	window.location.hash = `#/${ key }`;
-}
+import { Icon, image, lock, gallery, chartBar } from '@wordpress/icons';
+import { goTo } from '../app/routes';
 
 const ACTIONS = [
 	{
-		key: 'watermarks',
+		to: [ 'watermarks' ],
 		icon: image,
-		title: __( 'Create a watermark preset', 'rayetun-media-protection' ),
-		desc: __( 'Design a reusable text or image watermark.', 'rayetun-media-protection' ),
+		title: __( 'Design a watermark', 'rayetun-media-protection' ),
+		desc: __( 'Your name, logo or a buyer stamp, placed where you like.', 'rayetun-media-protection' ),
 	},
 	{
-		key: 'files',
+		to: [ 'files' ],
 		icon: lock,
-		title: __( 'Protect a file', 'rayetun-media-protection' ),
-		desc: __( 'Lock a download behind a signed, expiring link.', 'rayetun-media-protection' ),
+		title: __( 'Share a file securely', 'rayetun-media-protection' ),
+		desc: __( 'Lock a PDF or ZIP and send a private download link.', 'rayetun-media-protection' ),
 	},
 	{
-		key: 'analytics',
+		to: [ 'blocks' ],
+		icon: gallery,
+		title: __( 'Add a protected gallery', 'rayetun-media-protection' ),
+		desc: __( 'Show photos with watermarked previews on any page.', 'rayetun-media-protection' ),
+	},
+	{
+		to: [ 'analytics' ],
 		icon: chartBar,
-		title: __( 'View analytics', 'rayetun-media-protection' ),
-		desc: __( 'See downloads and blocked attempts.', 'rayetun-media-protection' ),
+		title: __( 'See who downloaded what', 'rayetun-media-protection' ),
+		desc: __( 'Downloads and blocked attempts, day by day.', 'rayetun-media-protection' ),
 	},
 ];
 
 export default function QuickActions() {
 	return (
 		<>
-			<h2 className="mg-section-title">{ __( 'Quick actions', 'rayetun-media-protection' ) }</h2>
+			<h2 className="mg-section-title">{ __( 'Common jobs', 'rayetun-media-protection' ) }</h2>
 			<div className="mg-grid mg-grid--actions">
 				{ ACTIONS.map( ( a ) => (
-					<button
-						key={ a.key }
-						type="button"
-						className="mg-quick-action"
-						onClick={ () => navigate( a.key ) }
-					>
-						<span className="mg-quick-action__title">
-							<Icon className="mg-quick-action__icon" icon={ a.icon } size={ 20 } />
-							{ a.title }
+					<button key={ a.title } type="button" className="mg-quick-action" onClick={ () => goTo( ...a.to ) }>
+						<span className="mg-quick-action__icon" aria-hidden="true">
+							<Icon icon={ a.icon } size={ 20 } />
 						</span>
-						<span className="mg-quick-action__desc">{ a.desc }</span>
+						<span className="mg-quick-action__text">
+							<span className="mg-quick-action__title">{ a.title }</span>
+							<span className="mg-quick-action__desc">{ a.desc }</span>
+						</span>
 					</button>
 				) ) }
 			</div>

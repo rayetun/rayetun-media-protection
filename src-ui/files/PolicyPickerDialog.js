@@ -1,7 +1,6 @@
 /**
- * Choose which access policy applies to a file (or make it a public link).
- * Used both when protecting a new file and when changing an existing file's
- * policy.
+ * Choose who can download a file: anyone with its secure link, or one of
+ * your rules. Used when protecting a file and when changing an existing one.
  */
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
@@ -11,24 +10,24 @@ export default function PolicyPickerDialog( { title, filename, policies, current
 	const [ policyId, setPolicyId ] = useState( String( current ) );
 
 	const options = [
-		{ label: __( 'Public link — anyone with the link', 'rayetun-media-protection' ), value: '0' },
+		{ label: __( 'Anyone with the secure link', 'rayetun-media-protection' ), value: '0' },
 		...( policies || [] ).map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ),
 	];
 
 	return (
 		<Modal title={ title } onRequestClose={ onClose } className="mg-editor-modal mg-editor-modal--narrow">
 			<div className="mg-form">
-				{ filename && <p className="mg-field__hint">{ filename }</p> }
+				{ filename && <p className="mg-field__hint"><strong>{ filename }</strong></p> }
 				<SelectControl
 					__nextHasNoMarginBottom
-					label={ __( 'Access policy', 'rayetun-media-protection' ) }
+					label={ __( 'Who can download', 'rayetun-media-protection' ) }
 					value={ policyId }
 					options={ options }
 					onChange={ setPolicyId }
 				/>
 				{ ( policies || [] ).length === 0 && (
 					<p className="mg-field__hint">
-						{ __( 'Tip: create reusable policies under Access Policies to require login or limit downloads.', 'rayetun-media-protection' ) }
+						{ __( 'Want to require a login or limit the number of downloads? Make a rule on the “Who can download” tab, then pick it here.', 'rayetun-media-protection' ) }
 					</p>
 				) }
 			</div>

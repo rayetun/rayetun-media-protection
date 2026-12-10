@@ -91,3 +91,18 @@
 	width: 100%;
 	justify-content: center;
 }
+
+/* Narrow screens: the button goes under the file name. */
+@media (max-width: 480px) {
+	.mg-download:not(.mg-download--tile) {
+		flex-wrap: wrap;
+	}
+	.mg-download:not(.mg-download--tile) .mg-download__meta {
+		flex-basis: 0;
+	}
+	.mg-download:not(.mg-download--tile) .mg-download__button {
+		width: 100%;
+		box-sizing: border-box;
+		justify-content: center;
+	}
+}

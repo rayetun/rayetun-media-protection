@@ -1,6 +1,7 @@
 /**
- * Settings screen — tabbed: General, Uploads, Access control, Security, Tools,
- * and an About/uninstall transparency panel.
+ * Settings screen, in tabs: General, Store, New uploads, Team access,
+ * Security, Tools and About. Each tab has its own address (#/settings/<tab>)
+ * so other screens can link straight to it.
  */
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useRef } from '@wordpress/element';
@@ -16,25 +17,12 @@ import {
 	Snackbar,
 } from '@wordpress/components';
 import PageHeader from '../components/PageHeader';
+import ConfirmDialog from '../components/ConfirmDialog';
+import StoreSettings from '../integrations/Integrations';
 import { mgFetch } from '../app/api';
+import { applyTheme } from '../app/theme';
 
-function applyTheme( theme ) {
-	const root = document.documentElement;
-	if ( theme === 'light' || theme === 'dark' ) {
-		root.setAttribute( 'data-mg-theme', theme );
-	} else {
-		root.removeAttribute( 'data-mg-theme' );
-	}
-	// Persist per-browser so the choice survives a reload immediately (the
-	// Save button also syncs it to the server for other browsers/devices).
-	try {
-		window.localStorage.setItem( 'mg-theme', theme );
-	} catch ( e ) {
-		/* localStorage unavailable — the server save still persists it. */
-	}
-}
-
-export default function Settings() {
+export default function Settings( { sub } ) {
 	const [ data, setData ] = useState( null );
 	const [ notice, setNotice ] = useState( null );
 	const [ saving, setSaving ] = useState( false );
@@ -69,8 +57,9 @@ export default function Settings() {
 
 	const TABS = [
 		{ name: 'general', title: __( 'General', 'rayetun-media-protection' ) },
-		{ name: 'uploads', title: __( 'Uploads', 'rayetun-media-protection' ) },
-		{ name: 'access', title: __( 'Access control', 'rayetun-media-protection' ) },
+		{ name: 'store', title: __( 'Store', 'rayetun-media-protection' ) },
+		{ name: 'uploads', title: __( 'New uploads', 'rayetun-media-protection' ) },
+		{ name: 'access', title: __( 'Team access', 'rayetun-media-protection' ) },
 		{ name: 'security', title: __( 'Security', 'rayetun-media-protection' ) },
 		{ name: 'tools', title: __( 'Tools', 'rayetun-media-protection' ) },
 		{ name: 'about', title: __( 'About', 'rayetun-media-protection' ) },
@@ -80,13 +69,25 @@ export default function Settings() {
 		<>
 			<PageHeader
 				title={ __( 'Settings', 'rayetun-media-protection' ) }
-				subtitle={ __( 'Theme, retention, access control, and maintenance.', 'rayetun-media-protection' ) }
+				subtitle={ __( 'Appearance, store downloads, new uploads, who on your team can use this plugin, and backups.', 'rayetun-media-protection' ) }
 			/>
 			<div className="mg-card">
-				<TabPanel className="mg-tabs" tabs={ TABS }>
+				<TabPanel
+					className="mg-tabs"
+					tabs={ TABS }
+					initialTabName={ TABS.some( ( t ) => t.name === sub ) ? sub : 'general' }
+					onSelect={ ( name ) => {
+						if ( name !== ( sub || 'general' ) ) {
+							window.history.replaceState( null, '', `#/settings/${ name }` );
+						}
+					} }
+				>
 					{ ( tab ) => {
 						if ( tab.name === 'general' ) {
 							return <GeneralTab data={ data } post={ post } saving={ saving } />;
+						}
+						if ( tab.name === 'store' ) {
+							return <StoreSettings setNotice={ setNotice } />;
 						}
 						if ( tab.name === 'uploads' ) {
 							return <UploadsTab data={ data } post={ post } saving={ saving } />;
@@ -118,12 +119,13 @@ function GeneralTab( { data, post, saving } ) {
 		<div className="mg-form mg-tab-body">
 			<SelectControl
 				__nextHasNoMarginBottom
-				label={ __( 'Admin theme', 'rayetun-media-protection' ) }
+				label={ __( 'Appearance', 'rayetun-media-protection' ) }
+				help={ __( 'Only changes how these plugin screens look for you. Your website is not affected.', 'rayetun-media-protection' ) }
 				value={ theme }
 				options={ [
-					{ label: __( 'Follow system', 'rayetun-media-protection' ), value: 'auto' },
 					{ label: __( 'Light', 'rayetun-media-protection' ), value: 'light' },
 					{ label: __( 'Dark', 'rayetun-media-protection' ), value: 'dark' },
+					{ label: __( 'Match my device', 'rayetun-media-protection' ), value: 'auto' },
 				] }
 				onChange={ ( v ) => {
 					setTheme( v );
@@ -132,7 +134,8 @@ function GeneralTab( { data, post, saving } ) {
 			/>
 			<NumberControl
 				__next40pxDefaultSize
-				label={ __( 'Keep download logs for (days)', 'rayetun-media-protection' ) }
+				label={ __( 'Keep the download history for (days)', 'rayetun-media-protection' ) }
+				help={ __( 'Older entries are deleted automatically. Analytics only show what is kept.', 'rayetun-media-protection' ) }
 				min={ 1 }
 				max={ 3650 }
 				value={ days }
@@ -140,7 +143,7 @@ function GeneralTab( { data, post, saving } ) {
 			/>
 			<div>
 				<Button variant="primary" isBusy={ saving } onClick={ () => post( { group: 'general', theme, logRetentionDays: days } ) }>
-					{ __( 'Save general settings', 'rayetun-media-protection' ) }
+					{ __( 'Save', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 		</div>
@@ -154,7 +157,7 @@ function UploadsTab( { data, post, saving } ) {
 	const [ cleanPolicy, setCleanPolicy ] = useState( String( cd.policyId || 0 ) );
 
 	const protectOptions = [
-		{ label: __( 'Public link — anyone with the link', 'rayetun-media-protection' ), value: '0' },
+		{ label: __( 'Anyone with the secure link', 'rayetun-media-protection' ), value: '0' },
 		...data.policies.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ),
 	];
 	const cleanOptions = [
@@ -166,48 +169,50 @@ function UploadsTab( { data, post, saving } ) {
 		<div className="mg-form mg-tab-body">
 			<SelectControl
 				__nextHasNoMarginBottom
-				label={ __( 'Default policy for auto-protected uploads', 'rayetun-media-protection' ) }
-				help={ __( 'When “Auto-protect uploads” is on, new non-image files get this access policy.', 'rayetun-media-protection' ) }
+				label={ __( 'Who can download new private files', 'rayetun-media-protection' ) }
+				help={ __( 'When “Keep new files private” is switched on (Dashboard), each new PDF, ZIP or other file gets this rule.', 'rayetun-media-protection' ) }
 				value={ policyId }
 				options={ protectOptions }
 				onChange={ setPolicyId }
 			/>
 			<div>
 				<Button variant="primary" isBusy={ saving } onClick={ () => post( { group: 'uploads', autoProtectPolicyId: parseInt( policyId, 10 ) } ) }>
-					{ __( 'Save upload settings', 'rayetun-media-protection' ) }
+					{ __( 'Save', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 
 			<hr className="mg-divider" />
 
-			<span className="mg-field__label">{ __( 'Clean-copy downloads', 'rayetun-media-protection' ) }</span>
+			<span className="mg-field__label">{ __( 'Original (unwatermarked) downloads', 'rayetun-media-protection' ) }</span>
 			<p className="mg-field__hint">
-				{ __( 'Show the watermarked image to everyone, but let authorized visitors download the clean, un-watermarked original. Works with auto-watermarking: when an image is watermarked on upload, its clean original is saved to protected storage. Applies to new uploads.', 'rayetun-media-protection' ) }
+				{ __( 'Everyone sees the watermarked image, but people you approve can download the original without a watermark. This works for images watermarked on upload from now on.', 'rayetun-media-protection' ) }
 			</p>
 			<ToggleControl
 				__nextHasNoMarginBottom
-				label={ __( 'Offer clean-copy downloads', 'rayetun-media-protection' ) }
+				label={ __( 'Keep originals so approved people can download them', 'rayetun-media-protection' ) }
 				checked={ cleanEnabled }
 				onChange={ setCleanEnabled }
 			/>
 			{ cleanEnabled && (
 				<SelectControl
 					__nextHasNoMarginBottom
-					label={ __( 'Who can download the clean original', 'rayetun-media-protection' ) }
-					help={ __( 'The clean original is served through a signed, access-controlled link.', 'rayetun-media-protection' ) }
+					label={ __( 'Who can download the original', 'rayetun-media-protection' ) }
 					value={ cleanPolicy }
 					options={ cleanOptions }
 					onChange={ setCleanPolicy }
 				/>
 			) }
 			<p className="mg-field__hint">
-				{ __( 'Place the download button in any post or page with this shortcode (use the media attachment ID):', 'rayetun-media-protection' ) }
+				{ __( 'To show a download button for an image, paste this shortcode into a post or page and replace 123 with the image’s ID:', 'rayetun-media-protection' ) }
 				{ ' ' }
 				<code>[markguard_clean_download id=&quot;123&quot;]</code>
 			</p>
+			<p className="mg-field__hint">
+				{ __( 'To find an image’s ID, open it in Media → Library: the number after “item=” in the address bar is its ID.', 'rayetun-media-protection' ) }
+			</p>
 			<div>
 				<Button variant="primary" isBusy={ saving } onClick={ () => post( { group: 'cleanDownloads', enabled: cleanEnabled, policyId: parseInt( cleanPolicy, 10 ) } ) }>
-					{ __( 'Save clean-copy settings', 'rayetun-media-protection' ) }
+					{ __( 'Save', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 		</div>
@@ -226,10 +231,10 @@ function AccessTab( { data, post, saving } ) {
 
 	return (
 		<div className="mg-form mg-tab-body">
-			<p className="mg-field__hint">{ __( 'Choose which roles can manage RayEtun Media Protection and view analytics. Administrators always have full access.', 'rayetun-media-protection' ) }</p>
+			<p className="mg-field__hint">{ __( 'Choose who on your team can use these screens. Administrators always can.', 'rayetun-media-protection' ) }</p>
 			<div className="mg-caps-grid">
 				<div>
-					<span className="mg-field__label">{ __( 'Can manage RayEtun Media Protection', 'rayetun-media-protection' ) }</span>
+					<span className="mg-field__label">{ __( 'Can change watermarks, files and settings', 'rayetun-media-protection' ) }</span>
 					{ Object.entries( data.roles ).map( ( [ slug, label ] ) => (
 						<CheckboxControl
 							__nextHasNoMarginBottom
@@ -257,7 +262,7 @@ function AccessTab( { data, post, saving } ) {
 			</div>
 			<div>
 				<Button variant="primary" isBusy={ saving } onClick={ () => post( { group: 'capabilities', manage, analytics } ) }>
-					{ __( 'Save access control', 'rayetun-media-protection' ) }
+					{ __( 'Save', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 		</div>
@@ -266,30 +271,40 @@ function AccessTab( { data, post, saving } ) {
 
 function SecurityTab( { setNotice } ) {
 	const [ busy, setBusy ] = useState( false );
+	const [ asking, setAsking ] = useState( false );
 	const rotate = async () => {
-		// eslint-disable-next-line no-alert
-		if ( ! window.confirm( __( 'Rotate the signing key? Every existing download link will stop working immediately.', 'rayetun-media-protection' ) ) ) {
-			return;
-		}
 		setBusy( true );
 		try {
 			await mgFetch( '/settings/rotate-salt', { method: 'POST' } );
-			setNotice( __( 'Signing key rotated. All old links are now invalid.', 'rayetun-media-protection' ) );
+			setNotice( __( 'Done. Every link you shared before now stops working.', 'rayetun-media-protection' ) );
 		} finally {
 			setBusy( false );
+			setAsking( false );
 		}
 	};
 	return (
 		<div className="mg-form mg-tab-body">
 			<div>
-				<span className="mg-field__label">{ __( 'Signing key', 'rayetun-media-protection' ) }</span>
-				<p className="mg-field__hint">{ __( 'Every download link is signed with this key. Rotating it instantly invalidates all previously shared links — useful if a link leaked.', 'rayetun-media-protection' ) }</p>
+				<span className="mg-field__label">{ __( 'Cancel all shared links', 'rayetun-media-protection' ) }</span>
+				<p className="mg-field__hint">{ __( 'If a download link ended up somewhere it shouldn’t, this cancels every secure link you have ever shared, in one go. Your files are not touched, and you can create new links straight away.', 'rayetun-media-protection' ) }</p>
 			</div>
 			<div>
-				<Button variant="secondary" isDestructive isBusy={ busy } onClick={ rotate }>
-					{ __( 'Rotate signing key', 'rayetun-media-protection' ) }
+				<Button variant="secondary" isDestructive isBusy={ busy } onClick={ () => setAsking( true ) }>
+					{ __( 'Cancel all links', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
+			{ asking && (
+				<ConfirmDialog
+					title={ __( 'Cancel every shared link?', 'rayetun-media-protection' ) }
+					confirmLabel={ __( 'Yes, cancel all links', 'rayetun-media-protection' ) }
+					destructive
+					busy={ busy }
+					onCancel={ () => setAsking( false ) }
+					onConfirm={ rotate }
+				>
+					<p>{ __( 'Every download link you have shared will stop working immediately, including links customers already have. This cannot be undone.', 'rayetun-media-protection' ) }</p>
+				</ConfirmDialog>
+			) }
 		</div>
 	);
 }
@@ -310,7 +325,9 @@ function ToolsTab( { importRef, reload, setNotice } ) {
 
 	const onFile = ( e ) => {
 		const file = e.target.files?.[ 0 ];
-		if ( ! file ) return;
+		if ( ! file ) {
+			return;
+		}
 		const reader = new FileReader();
 		reader.onload = async () => {
 			try {
@@ -318,8 +335,8 @@ function ToolsTab( { importRef, reload, setNotice } ) {
 				const res = await mgFetch( '/settings/import', { method: 'POST', data: bundle } );
 				setNotice(
 					sprintf(
-						/* translators: 1: number of presets imported, 2: number of policies imported */
-						__( 'Imported %1$d presets and %2$d policies.', 'rayetun-media-protection' ),
+						/* translators: 1: number of watermarks imported, 2: number of download rules imported */
+						__( 'Added %1$d watermarks and %2$d download rules.', 'rayetun-media-protection' ),
 						res.imported.presets,
 						res.imported.policies
 					)
@@ -336,15 +353,15 @@ function ToolsTab( { importRef, reload, setNotice } ) {
 	return (
 		<div className="mg-form mg-tab-body">
 			<div>
-				<span className="mg-field__label">{ __( 'Export', 'rayetun-media-protection' ) }</span>
-				<p className="mg-field__hint">{ __( 'Download your watermark presets, access policies, and settings as a JSON file.', 'rayetun-media-protection' ) }</p>
-				<Button variant="secondary" onClick={ doExport }>{ __( 'Export settings', 'rayetun-media-protection' ) }</Button>
+				<span className="mg-field__label">{ __( 'Back up your settings', 'rayetun-media-protection' ) }</span>
+				<p className="mg-field__hint">{ __( 'Download your watermarks, download rules and settings as a file, to keep or to copy to another site.', 'rayetun-media-protection' ) }</p>
+				<Button variant="secondary" onClick={ doExport }>{ __( 'Download backup', 'rayetun-media-protection' ) }</Button>
 			</div>
 			<div>
-				<span className="mg-field__label">{ __( 'Import', 'rayetun-media-protection' ) }</span>
-				<p className="mg-field__hint">{ __( 'Restore presets and policies from an exported file. Existing items are kept; imported ones are added.', 'rayetun-media-protection' ) }</p>
+				<span className="mg-field__label">{ __( 'Restore from a backup', 'rayetun-media-protection' ) }</span>
+				<p className="mg-field__hint">{ __( 'Adds the watermarks and rules from a backup file. Nothing you already have is removed.', 'rayetun-media-protection' ) }</p>
 				<input ref={ importRef } type="file" accept="application/json" style={ { display: 'none' } } onChange={ onFile } />
-				<Button variant="secondary" onClick={ () => importRef.current?.click() }>{ __( 'Import settings', 'rayetun-media-protection' ) }</Button>
+				<Button variant="secondary" onClick={ () => importRef.current?.click() }>{ __( 'Choose backup file', 'rayetun-media-protection' ) }</Button>
 			</div>
 		</div>
 	);
@@ -356,7 +373,7 @@ function AboutTab() {
 			<p>{ __( 'RayEtun Media Protection stores everything in your own WordPress database and uploads folder. There is no telemetry, no account, and no external service.', 'rayetun-media-protection' ) }</p>
 			<span className="mg-field__label">{ __( 'What uninstalling removes', 'rayetun-media-protection' ) }</span>
 			<ul className="mg-list">
-				<li>{ __( 'RayEtun Media Protection’s database tables (protected files, access log, presets, policies)', 'rayetun-media-protection' ) }</li>
+				<li>{ __( 'This plugin’s own database tables (protected files, download history, watermarks, download rules)', 'rayetun-media-protection' ) }</li>
 				<li>{ __( 'All RayEtun Media Protection options and capabilities', 'rayetun-media-protection' ) }</li>
 				<li>{ __( 'The protected-uploads directory and its contents', 'rayetun-media-protection' ) }</li>
 			</ul>

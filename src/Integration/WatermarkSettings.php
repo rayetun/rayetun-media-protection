@@ -34,23 +34,31 @@ final class WatermarkSettings {
 	}
 
 	/**
-	 * The rule to apply: the selected preset's rule, or a legacy inline rule.
+	 * The rule to apply: the chosen watermark; else a legacy inline rule (from
+	 * before watermarks were reusable); else the site's default watermark.
 	 */
 	public function rule(): WatermarkRule {
+		$repo      = new PresetRepository();
 		$preset_id = $this->preset_id();
 		if ( $preset_id > 0 ) {
-			$preset = ( new PresetRepository() )->find( $preset_id );
+			$preset = $repo->find( $preset_id );
 			if ( null !== $preset ) {
 				return $preset->rule();
 			}
 		}
 		$legacy = $this->data()['rule'] ?? [];
-		return WatermarkRule::from_array( is_array( $legacy ) ? $legacy : [] );
+		if ( is_array( $legacy ) && ! empty( $legacy ) ) {
+			return WatermarkRule::from_array( $legacy );
+		}
+		$default = $repo->effective_default();
+		return null !== $default ? $default->rule() : WatermarkRule::from_array( [] );
 	}
 
-	/** True when watermarking is on but no usable preset is configured. */
+	/** True when watermarking is on but there is no watermark to stamp. */
 	public function needs_preset(): bool {
-		return $this->is_enabled() && 0 === $this->preset_id() && empty( $this->data()['rule'] );
+		return $this->is_enabled()
+			&& empty( $this->data()['rule'] )
+			&& null === ( new PresetRepository() )->effective_default();
 	}
 
 	/** @return array<string, mixed> */

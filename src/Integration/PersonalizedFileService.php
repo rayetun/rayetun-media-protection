@@ -20,6 +20,7 @@ use Rayetun\MarkGuard\Storage\Backends\LocalBackend;
 use Rayetun\MarkGuard\Support\Filesystem;
 use Rayetun\MarkGuard\Watermark\Context;
 use Rayetun\MarkGuard\Watermark\Registry as WatermarkRegistry;
+use Rayetun\MarkGuard\Watermark\WatermarkRule;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,27 +39,36 @@ final class PersonalizedFileService {
 		if ( ! $this->settings->is_enabled() ) {
 			return $source;
 		}
-
 		$local = $this->resolve_local_path( $source );
-		if ( null === $local || ! is_readable( $local ) ) {
-			return $source; // Remote or unreadable — cannot watermark; serve as-is.
+		if ( null === $local ) {
+			return $source; // Remote or unreadable: cannot watermark, serve as-is.
 		}
+		return $this->watermarked_copy( $local, $this->settings->rule(), $context ) ?? $source;
+	}
 
-		$mime   = $this->mime_of( $local );
-		$engine = $this->engines->resolve_for_mime( $mime );
+	/**
+	 * Watermark a temporary copy of a local file with $rule for $context.
+	 * Returns the temp path (deleted after the response), or null when the
+	 * type is unsupported or anything fails, so the caller serves the original.
+	 */
+	public function watermarked_copy( string $local, WatermarkRule $rule, Context $context ): ?string {
+		if ( ! is_readable( $local ) ) {
+			return null;
+		}
+		$engine = $this->engines->resolve_for_mime( $this->mime_of( $local ) );
 		if ( null === $engine ) {
-			return $source; // Unsupported type (zip, mp4, …) — serve original.
+			return null; // Unsupported type (zip, mp4, …): serve original.
 		}
 
 		$temp = $this->temp_copy( $local );
 		if ( null === $temp ) {
-			return $source;
+			return null;
 		}
 
-		$result = $engine->apply( $temp, $this->settings->rule(), $context );
+		$result = $engine->apply( $temp, $rule, $context );
 		if ( ! $result->success ) {
 			Filesystem::delete( $temp );
-			return $source;
+			return null;
 		}
 
 		$this->schedule_cleanup( $temp );

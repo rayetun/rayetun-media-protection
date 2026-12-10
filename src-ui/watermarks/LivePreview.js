@@ -97,7 +97,7 @@ export default function LivePreview( { rule } ) {
 							/>
 						) : (
 							<span className="mg-preview__placeholder" style={ { opacity } }>
-								{ __( 'Choose an overlay image', 'rayetun-media-protection' ) }
+								{ __( 'Choose a logo image', 'rayetun-media-protection' ) }
 							</span>
 						) }
 					</div>
@@ -106,17 +106,17 @@ export default function LivePreview( { rule } ) {
 
 			<div className="mg-preview__actions">
 				<Button variant="secondary" onClick={ renderReal } disabled={ loading }>
-					{ loading ? <Spinner /> : __( 'Render real preview', 'rayetun-media-protection' ) }
+					{ loading ? <Spinner /> : __( 'Show exact result', 'rayetun-media-protection' ) }
 				</Button>
 				{ real && (
-					<span className="mg-preview__badge">{ __( 'Exact engine output', 'rayetun-media-protection' ) }</span>
+					<span className="mg-preview__badge">{ __( 'Exact result', 'rayetun-media-protection' ) }</span>
 				) }
 				{ err && (
 					<span className="mg-preview__err">{ __( 'Preview unavailable on this server.', 'rayetun-media-protection' ) }</span>
 				) }
 			</div>
 			<p className="mg-preview__note">
-				{ __( 'Preview shown on a sample photo. Tokens use example values.', 'rayetun-media-protection' ) }
+				{ __( 'Shown on a sample photo with example details.', 'rayetun-media-protection' ) }
 			</p>
 		</div>
 	);

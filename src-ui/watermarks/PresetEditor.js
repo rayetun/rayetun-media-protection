@@ -1,6 +1,7 @@
 /**
- * Two-pane watermark preset editor: controls on the left, live preview on the
- * right. Renders inside a Modal.
+ * Watermark editor: the everyday choices (text or logo, size, colour,
+ * position, see-through) on the left, a live preview on the right, and the
+ * fine-tuning (nudge, rotate) under "More options". Renders inside a Modal.
  */
 import { __ } from '@wordpress/i18n';
 import { useState, useRef } from '@wordpress/element';
@@ -8,7 +9,6 @@ import {
 	Modal,
 	TextControl,
 	RangeControl,
-	ToggleControl,
 	Button,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
@@ -21,7 +21,7 @@ import LivePreview from './LivePreview';
 
 export const DEFAULT_CONFIG = {
 	type: 'text',
-	text: '© {site} — {user_email}',
+	text: '© {site} · {user_email}',
 	overlayId: 0,
 	overlayPath: '',
 	position: 'bottom-right',
@@ -37,8 +37,8 @@ export const DEFAULT_CONFIG = {
 
 export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 	const [ name, setName ] = useState( preset?.name || '' );
-	const [ isDefault, setIsDefault ] = useState( !! preset?.isDefaultUpload );
 	const [ cfg, setCfg ] = useState( { ...DEFAULT_CONFIG, ...( preset?.rule || {} ) } );
+	const [ more, setMore ] = useState( false );
 	const textRef = useRef( null );
 
 	const update = ( patch ) => setCfg( ( c ) => ( { ...c, ...patch } ) );
@@ -61,7 +61,7 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 
 	const chooseImage = () => {
 		const frame = window.wp.media( {
-			title: __( 'Choose overlay image', 'rayetun-media-protection' ),
+			title: __( 'Choose a logo image', 'rayetun-media-protection' ),
 			button: { text: __( 'Use this image', 'rayetun-media-protection' ) },
 			library: { type: 'image' },
 			multiple: false,
@@ -73,11 +73,18 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 		frame.open();
 	};
 
-	const save = () => onSave( { name: name.trim() || __( 'Untitled preset', 'rayetun-media-protection' ), rule: cfg, isDefaultUpload: isDefault } );
+	// Which watermark is the default is chosen on the list ("Make default");
+	// saving here keeps whatever it was.
+	const save = () =>
+		onSave( {
+			name: name.trim() || __( 'My watermark', 'rayetun-media-protection' ),
+			rule: cfg,
+			isDefaultUpload: !! preset?.isDefaultUpload,
+		} );
 
 	return (
 		<Modal
-			title={ preset ? __( 'Edit watermark preset', 'rayetun-media-protection' ) : __( 'New watermark preset', 'rayetun-media-protection' ) }
+			title={ preset?.id ? __( 'Edit watermark', 'rayetun-media-protection' ) : __( 'New watermark', 'rayetun-media-protection' ) }
 			onRequestClose={ onClose }
 			className="mg-editor-modal"
 			shouldCloseOnClickOutside={ false }
@@ -86,27 +93,28 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 				<div className="mg-editor__controls">
 					<TextControl
 						__nextHasNoMarginBottom
-						label={ __( 'Preset name', 'rayetun-media-protection' ) }
+						label={ __( 'Name', 'rayetun-media-protection' ) }
+						help={ __( 'Only you see this.', 'rayetun-media-protection' ) }
 						value={ name }
 						onChange={ setName }
-						placeholder={ __( 'e.g. Buyer stamp', 'rayetun-media-protection' ) }
+						placeholder={ __( 'e.g. My watermark', 'rayetun-media-protection' ) }
 					/>
 
 					<ToggleGroupControl
 						__nextHasNoMarginBottom
-						label={ __( 'Type', 'rayetun-media-protection' ) }
+						label={ __( 'Use', 'rayetun-media-protection' ) }
 						value={ cfg.type }
 						onChange={ ( v ) => update( { type: v } ) }
 						isBlock
 					>
 						<ToggleGroupControlOption value="text" label={ __( 'Text', 'rayetun-media-protection' ) } />
-						<ToggleGroupControlOption value="image" label={ __( 'Image', 'rayetun-media-protection' ) } />
+						<ToggleGroupControlOption value="image" label={ __( 'Logo image', 'rayetun-media-protection' ) } />
 					</ToggleGroupControl>
 
 					{ cfg.type === 'text' ? (
 						<div className="mg-field">
 							<label className="mg-field__label" htmlFor="mg-wm-text">
-								{ __( 'Watermark text', 'rayetun-media-protection' ) }
+								{ __( 'What should it say?', 'rayetun-media-protection' ) }
 							</label>
 							<textarea
 								id="mg-wm-text"
@@ -117,11 +125,14 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 								onChange={ ( e ) => update( { text: e.target.value } ) }
 							/>
 							<TokenInserter onInsert={ insertToken } />
+							<p className="mg-field__hint">
+								{ __( 'Words in {braces} are filled in for you. The downloader’s details only appear on downloads; on uploads they are left out.', 'rayetun-media-protection' ) }
+							</p>
 							<Flex className="mg-field" align="flex-end" gap={ 4 }>
 								<FlexBlock>
 									<RangeControl
 										__nextHasNoMarginBottom
-										label={ __( 'Font size', 'rayetun-media-protection' ) }
+										label={ __( 'Text size', 'rayetun-media-protection' ) }
 										value={ cfg.fontSize }
 										onChange={ ( v ) => update( { fontSize: v } ) }
 										min={ 8 }
@@ -130,7 +141,7 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 								</FlexBlock>
 								<div className="mg-color-field">
 									<label className="mg-field__label" htmlFor="mg-wm-color">
-										{ __( 'Color', 'rayetun-media-protection' ) }
+										{ __( 'Colour', 'rayetun-media-protection' ) }
 									</label>
 									<input
 										id="mg-wm-color"
@@ -145,14 +156,14 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 					) : (
 						<div className="mg-field">
 							<Button variant="secondary" onClick={ chooseImage }>
-								{ cfg.overlayPath ? __( 'Replace overlay image', 'rayetun-media-protection' ) : __( 'Choose overlay image', 'rayetun-media-protection' ) }
+								{ cfg.overlayPath ? __( 'Change logo image', 'rayetun-media-protection' ) : __( 'Choose a logo image', 'rayetun-media-protection' ) }
 							</Button>
 							{ cfg.overlayPath && (
 								<img className="mg-overlay-thumb" src={ cfg.overlayPath } alt="" />
 							) }
 							<RangeControl
 								__nextHasNoMarginBottom
-								label={ __( 'Size (% of file width)', 'rayetun-media-protection' ) }
+								label={ __( 'Size (% of the image width)', 'rayetun-media-protection' ) }
 								value={ Math.round( cfg.imageScale * 100 ) }
 								onChange={ ( v ) => update( { imageScale: v / 100 } ) }
 								min={ 5 }
@@ -162,15 +173,33 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 					) }
 
 					<div className="mg-field">
-						<span className="mg-field__label">{ __( 'Position', 'rayetun-media-protection' ) }</span>
+						<span className="mg-field__label">{ __( 'Where should it go?', 'rayetun-media-protection' ) }</span>
 						<PositionGrid value={ cfg.position } onChange={ ( p ) => update( { position: p } ) } />
 					</div>
 
+					<RangeControl
+						__nextHasNoMarginBottom
+						label={ __( 'See-through (opacity)', 'rayetun-media-protection' ) }
+						help={ __( '100 is solid. Lower lets the picture show through.', 'rayetun-media-protection' ) }
+						value={ cfg.opacity }
+						onChange={ ( v ) => update( { opacity: v } ) }
+						min={ 0 }
+						max={ 100 }
+					/>
+
+					<div>
+						<Button variant="link" aria-expanded={ more } onClick={ () => setMore( ! more ) }>
+							{ more ? __( 'Fewer options', 'rayetun-media-protection' ) : __( 'More options (nudge, rotate)', 'rayetun-media-protection' ) }
+						</Button>
+					</div>
+
+					{ more && (
+					<>
 					<Flex gap={ 4 }>
 						<FlexBlock>
 							<RangeControl
 								__nextHasNoMarginBottom
-								label={ __( 'Offset X', 'rayetun-media-protection' ) }
+								label={ __( 'Distance from side (px)', 'rayetun-media-protection' ) }
 								value={ cfg.offsetX }
 								onChange={ ( v ) => update( { offsetX: v } ) }
 								min={ 0 }
@@ -180,7 +209,7 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 						<FlexBlock>
 							<RangeControl
 								__nextHasNoMarginBottom
-								label={ __( 'Offset Y', 'rayetun-media-protection' ) }
+								label={ __( 'Distance from top/bottom (px)', 'rayetun-media-protection' ) }
 								value={ cfg.offsetY }
 								onChange={ ( v ) => update( { offsetY: v } ) }
 								min={ 0 }
@@ -191,27 +220,14 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 
 					<RangeControl
 						__nextHasNoMarginBottom
-						label={ __( 'Opacity', 'rayetun-media-protection' ) }
-						value={ cfg.opacity }
-						onChange={ ( v ) => update( { opacity: v } ) }
-						min={ 0 }
-						max={ 100 }
-					/>
-					<RangeControl
-						__nextHasNoMarginBottom
-						label={ __( 'Rotation', 'rayetun-media-protection' ) }
+						label={ __( 'Rotate (degrees)', 'rayetun-media-protection' ) }
 						value={ cfg.rotation }
 						onChange={ ( v ) => update( { rotation: v } ) }
 						min={ -180 }
 						max={ 180 }
 					/>
-
-					<ToggleControl
-						__nextHasNoMarginBottom
-						label={ __( 'Use as default for new uploads', 'rayetun-media-protection' ) }
-						checked={ isDefault }
-						onChange={ setIsDefault }
-					/>
+					</>
+					) }
 				</div>
 
 				<div className="mg-editor__preview">
@@ -224,7 +240,7 @@ export default function PresetEditor( { preset, onClose, onSave, saving } ) {
 					{ __( 'Cancel', 'rayetun-media-protection' ) }
 				</Button>
 				<Button variant="primary" onClick={ save } isBusy={ saving } disabled={ saving }>
-					{ __( 'Save preset', 'rayetun-media-protection' ) }
+					{ __( 'Save watermark', 'rayetun-media-protection' ) }
 				</Button>
 			</div>
 		</Modal>

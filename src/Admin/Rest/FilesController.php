@@ -203,9 +203,9 @@ final class FilesController extends AbstractController {
 		if ( $f->policy_id > 0 ) {
 			$policy_label = $f->policy_name;
 		} elseif ( $this->policy_is_restrictive( $f ) ) {
-			$policy_label = __( 'Custom', 'rayetun-media-protection' );
+			$policy_label = __( 'Custom settings', 'rayetun-media-protection' );
 		} else {
-			$policy_label = __( 'Public link', 'rayetun-media-protection' );
+			$policy_label = __( 'Anyone with the link', 'rayetun-media-protection' );
 		}
 
 		return [

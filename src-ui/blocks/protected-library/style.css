@@ -34,7 +34,7 @@
 	margin: 0;
 	padding: 0;
 	display: grid;
-	grid-template-columns: repeat(var(--mg-library-cols), 1fr);
+	grid-template-columns: repeat(var(--mg-library-cols), minmax(0, 1fr));
 	gap: var(--mg-library-gap);
 }
 .mg-library__cell {
@@ -132,5 +132,25 @@
 @media (max-width: 600px) {
 	.mg-library__grid {
 		grid-template-columns: 1fr;
+	}
+}
+
+/* Narrow screens: one file per row, and the button under the file name. */
+@media (max-width: 600px) {
+	.mg-library__grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 480px) {
+	.mg-library .mg-download {
+		flex-wrap: wrap;
+	}
+	.mg-library .mg-download__meta {
+		flex-basis: 0;
+	}
+	.mg-library .mg-download__button {
+		width: 100%;
+		box-sizing: border-box;
+		justify-content: center;
 	}
 }

@@ -1,16 +1,16 @@
 /**
- * Integrations screen — shows which e-commerce plugins are active and controls
- * the shared e-commerce watermark (on/off + which preset to stamp).
+ * Settings → Store tab: which store plugins are active, and the watermark
+ * stamped on each buyer's downloads. By default the site's default watermark
+ * is used, so there is one less thing to set up.
  */
 import { __ } from '@wordpress/i18n';
 import { useState, useEffect } from '@wordpress/element';
-import { Spinner, ToggleControl, SelectControl, Notice, Snackbar } from '@wordpress/components';
-import PageHeader from '../components/PageHeader';
+import { Spinner, ToggleControl, SelectControl, Button } from '@wordpress/components';
 import { mgFetch } from '../app/api';
+import { goTo } from '../app/routes';
 
-export default function Integrations() {
+export default function StoreSettings( { setNotice } ) {
 	const [ data, setData ] = useState( null );
-	const [ notice, setNotice ] = useState( null );
 
 	useEffect( () => {
 		mgFetch( '/integrations' ).then( setData );
@@ -28,78 +28,74 @@ export default function Integrations() {
 	};
 
 	if ( ! data ) {
-		return (
-			<>
-				<PageHeader title={ __( 'Integrations', 'rayetun-media-protection' ) } />
-				<div className="mg-card mg-placeholder"><Spinner /></div>
-			</>
-		);
+		return <div className="mg-placeholder"><Spinner /></div>;
 	}
 
 	const { enabled, presetId } = data.config;
+	const anyActive = data.integrations.some( ( i ) => i.active );
 	const presetOptions = [
-		{ label: __( '— Select a preset —', 'rayetun-media-protection' ), value: '0' },
+		{ label: __( 'My default watermark', 'rayetun-media-protection' ), value: '0' },
 		...data.presets.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ),
 	];
 
 	return (
-		<>
-			<PageHeader
-				title={ __( 'Integrations', 'rayetun-media-protection' ) }
-				subtitle={ __( 'Automatically watermark downloads sold through your store.', 'rayetun-media-protection' ) }
+		<div className="mg-form mg-tab-body">
+			<p className="mg-field__hint">
+				{ __( 'When a customer buys a downloadable file, they get their own copy stamped with their email, order number and the date. If the file is shared, you can see whose copy it was.', 'rayetun-media-protection' ) }
+			</p>
+
+			<div>
+				<span className="mg-field__label">{ __( 'Store plugins', 'rayetun-media-protection' ) }</span>
+				<ul className="mg-health">
+					{ data.integrations.map( ( i ) => (
+						<li key={ i.id } className={ `mg-health__row${ i.active ? '' : ' is-off' }` }>
+							<span className="mg-health__label">
+								<span className="mg-health__dot" aria-hidden="true" />
+								{ i.label }
+							</span>
+							<span className="mg-health__detail">
+								{ i.active ? __( 'Active', 'rayetun-media-protection' ) : __( 'Not active', 'rayetun-media-protection' ) }
+							</span>
+						</li>
+					) ) }
+				</ul>
+			</div>
+
+			{ ! anyActive && (
+				<div className="mg-notice mg-notice--warn">
+					<p>{ __( 'None of the supported store plugins is active, so there is nothing to watermark yet. If you only want to share files privately, use Protected Files instead: it works without a store.', 'rayetun-media-protection' ) }</p>
+				</div>
+			) }
+
+			<ToggleControl
+				__nextHasNoMarginBottom
+				label={ __( 'Stamp a watermark on each buyer’s downloads', 'rayetun-media-protection' ) }
+				help={ __( 'Works for images and PDFs. Other file types are delivered unchanged.', 'rayetun-media-protection' ) }
+				checked={ enabled }
+				onChange={ ( v ) => save( v, presetId ) }
 			/>
 
-			<h2 className="mg-section-title">{ __( 'Detected plugins', 'rayetun-media-protection' ) }</h2>
-			<div className="mg-grid mg-grid--features">
-				{ data.integrations.map( ( i ) => (
-					<div key={ i.id } className="mg-card mg-feature-card">
-						<div className="mg-feature-card__head">
-							<h3 className="mg-feature-card__title">{ i.label }</h3>
-							<span className={ `mg-badge ${ i.active ? '' : 'mg-badge--muted' }` }>
-								{ i.active ? __( 'Active', 'rayetun-media-protection' ) : __( 'Not installed', 'rayetun-media-protection' ) }
-							</span>
-						</div>
-						<p className="mg-feature-card__desc">
-							{ i.active
-								? __( 'Downloads from this plugin will be watermarked when e-commerce watermarking is on.', 'rayetun-media-protection' )
-								: __( 'Install and activate this plugin to watermark its downloads.', 'rayetun-media-protection' ) }
-						</p>
-					</div>
-				) ) }
-			</div>
+			{ enabled && data.presets.length === 0 && (
+				<div className="mg-notice mg-notice--warn">
+					<p>{ __( 'You haven’t designed a watermark yet, so nothing is stamped.', 'rayetun-media-protection' ) }</p>
+					<p>
+						<Button variant="link" onClick={ () => goTo( 'watermarks' ) }>
+							{ __( 'Design a watermark', 'rayetun-media-protection' ) }
+						</Button>
+					</p>
+				</div>
+			) }
 
-			<h2 className="mg-section-title">{ __( 'E-commerce watermark', 'rayetun-media-protection' ) }</h2>
-			<div className="mg-card mg-form">
-				<ToggleControl
+			{ enabled && data.presets.length > 0 && (
+				<SelectControl
 					__nextHasNoMarginBottom
-					label={ __( 'Stamp a watermark on each buyer’s downloads', 'rayetun-media-protection' ) }
-					help={ __( 'Uses tokens like the buyer’s email and order number for traceable delivery.', 'rayetun-media-protection' ) }
-					checked={ enabled }
-					onChange={ ( v ) => save( v, presetId ) }
+					label={ __( 'Which watermark?', 'rayetun-media-protection' ) }
+					help={ __( 'Tip: include the buyer’s email and order number in the watermark text so each copy can be traced.', 'rayetun-media-protection' ) }
+					value={ String( presetId ) }
+					options={ presetOptions }
+					onChange={ ( v ) => save( enabled, parseInt( v, 10 ) ) }
 				/>
-
-				{ enabled && data.presets.length === 0 && (
-					<Notice status="warning" isDismissible={ false }>
-						{ __( 'Create a watermark preset first (Watermarks → New preset), then choose it here.', 'rayetun-media-protection' ) }
-					</Notice>
-				) }
-
-				{ enabled && data.presets.length > 0 && (
-					<SelectControl
-						__nextHasNoMarginBottom
-						label={ __( 'Watermark preset to apply', 'rayetun-media-protection' ) }
-						value={ String( presetId ) }
-						options={ presetOptions }
-						onChange={ ( v ) => save( enabled, parseInt( v, 10 ) ) }
-					/>
-				) }
-
-				{ enabled && presetId === 0 && data.presets.length > 0 && (
-					<p className="mg-field__hint">{ __( 'Choose a preset above, or any legacy inline watermark will be used.', 'rayetun-media-protection' ) }</p>
-				) }
-			</div>
-
-			{ notice && <Snackbar onRemove={ () => setNotice( null ) }>{ notice }</Snackbar> }
-		</>
+			) }
+		</div>
 	);
 }

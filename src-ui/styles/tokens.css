@@ -1,44 +1,74 @@
 /**
- * MarkGuard design tokens — emerald primary on slate neutrals.
- * Light by default; dark via prefers-color-scheme and an explicit
- * [data-mg-theme] override the Settings screen can set per user.
+ * RayEtun Media Protection design tokens.
+ *
+ * Same family as the RayEtun Accessibility Toolkit dashboard: a dark rail, a
+ * light working area, one accent (emerald), and every text/background pair
+ * checked against WCAG 2.2 AA. Severity colours (danger/warning) carry meaning
+ * only and are never used as brand.
+ *
+ * Tokens live on :root so modals (which WordPress portals outside the app)
+ * pick them up too. Light is the default; dark comes from the user's choice
+ * ([data-mg-theme="dark"]) or, with "Follow system", the OS setting.
  */
 
 :root {
-	--mg-primary: #059669;
-	--mg-primary-hover: #10b981;
-	--mg-primary-fg: #ffffff;
-	--mg-primary-soft: rgba( 5, 150, 105, 0.1 );
+	/* Brand. #047857 carries white text at 5.5:1 and reads at 5.5:1 as text. */
+	--mg-brand: #047857;
+	--mg-brand-hover: #065f46;
+	--mg-link: #047857;
+	--mg-on-brand: #ffffff;
 
-	--mg-warning: #f59e0b;
-	--mg-danger: #ef4444;
-	--mg-info: #0ea5e9;
-	--mg-success: #059669;
+	/* The rail (sidebar). */
+	--mg-rail: #022c22;
+	--mg-rail-2: #064e3b;
+	--mg-rail-fg: #ecfdf5;
+	--mg-rail-fg-dim: #a7d8c6;
 
-	/* Chart series. This emerald/amber pair is validated colorblind-safe
-	   against both the light and dark chart surfaces (dataviz palette check);
-	   the two series are also distinguished by solid vs dashed lines and a
-	   legend, so identity never rests on colour alone. Same values in both
-	   themes because both pass the validator. */
+	/* Neutrals, biased toward the accent rather than pure grey. */
+	--mg-bg: #f6faf8;
+	--mg-surface: #ffffff;
+	--mg-surface-2: #f0f6f3;
+	--mg-border: #e1ebe7;
+	--mg-text: #0f1f1a;
+	--mg-text-muted: #55665f;
+	--mg-text-faint: #64746d;
+
+	/* Form fields. */
+	--mg-field-bg: #ffffff;
+	--mg-field-border: #7a9188;
+	--mg-field-border-hover: #4f6b62;
+	--mg-focus: #047857;
+
+	/* Tinted surfaces: chips, summaries, the selected nav item. */
+	--mg-chip-bg: #e3f3ec;
+
+	/* Meaning, not brand. */
+	--mg-danger: #b42318;
+	--mg-danger-bg: #fdefee;
+	--mg-warning: #8a5a00;
+	--mg-warning-bg: #fdf4e1;
+	--mg-success: #047857;
+	--mg-success-bg: #e3f3ec;
+	--mg-info: #0b6b94;
+
+	/* Chart series: validated colourblind-safe on both chart surfaces and also
+	   told apart by solid vs dashed lines, so identity never rests on colour. */
 	--mg-chart-served: #059669;
 	--mg-chart-blocked: #d97706;
 
-	--mg-bg: #f8fafc;
-	--mg-surface: #ffffff;
-	--mg-surface-2: #f1f5f9;
-	--mg-border: #e2e8f0;
-	--mg-text: #0f172a;
-	--mg-text-muted: #64748b;
+	/* Legacy aliases kept for inline styles. */
+	--mg-primary: var( --mg-link );
+	--mg-primary-fg: var( --mg-on-brand );
+	--mg-primary-soft: var( --mg-chip-bg );
 
-	--mg-radius-card: 12px;
+	--mg-radius-card: 14px;
 	--mg-radius-input: 8px;
-	--mg-radius-chip: 6px;
+	--mg-radius-chip: 999px;
+	--mg-shadow-card: 0 1px 2px rgba( 15, 31, 26, 0.04 );
+	--mg-shadow-pop: 0 12px 32px rgba( 15, 31, 26, 0.16 );
 
-	--mg-shadow-card: 0 1px 2px rgba( 15, 23, 42, 0.06 );
-	--mg-shadow-pop: 0 4px 16px rgba( 15, 23, 42, 0.12 );
-
-	--mg-sidebar-w: 240px;
-	--mg-sidebar-w-collapsed: 64px;
+	--mg-sidebar-w: 236px;
+	--mg-sidebar-w-collapsed: 68px;
 
 	--mg-space-1: 4px;
 	--mg-space-2: 8px;
@@ -46,30 +76,75 @@
 	--mg-space-4: 16px;
 	--mg-space-5: 24px;
 	--mg-space-6: 32px;
+
+	--mg-font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Dark: a pure set of token overrides, so no component needs its own rule.
+   "auto" (Follow system) applies the same overrides only when the OS is dark;
+   with no attribute at all the app stays light, which is the default. */
+:root[data-mg-theme='dark'] {
+	--mg-link: #6ee7b7;
+	--mg-rail: #041a15;
+	--mg-rail-2: #07332a;
+
+	--mg-bg: #0c1412;
+	--mg-surface: #141f1b;
+	--mg-surface-2: #1a2823;
+	--mg-border: #2a3b35;
+	--mg-text: #ecf5f1;
+	--mg-text-muted: #b1c3bc;
+	--mg-text-faint: #9db1a9;
+
+	--mg-field-bg: #0a110f;
+	--mg-field-border: #5a7a6f;
+	--mg-field-border-hover: #8aa89d;
+	--mg-focus: #6ee7b7;
+
+	--mg-chip-bg: rgba( 110, 231, 183, 0.13 );
+
+	--mg-danger: #f8a9a0;
+	--mg-danger-bg: rgba( 180, 35, 24, 0.22 );
+	--mg-warning: #edc06a;
+	--mg-warning-bg: rgba( 138, 90, 0, 0.26 );
+	--mg-success: #6ee7b7;
+	--mg-success-bg: rgba( 110, 231, 183, 0.13 );
+	--mg-info: #7cc7ea;
+
+	--mg-shadow-card: 0 1px 2px rgba( 0, 0, 0, 0.35 );
+	--mg-shadow-pop: 0 12px 32px rgba( 0, 0, 0, 0.55 );
 }
 
 @media ( prefers-color-scheme: dark ) {
-	:root:not( [data-mg-theme='light'] ) {
-		--mg-bg: #0f172a;
-		--mg-surface: #1e293b;
-		--mg-surface-2: #172033;
-		--mg-border: #334155;
-		--mg-text: #f8fafc;
-		--mg-text-muted: #94a3b8;
-		--mg-primary-soft: rgba( 16, 185, 129, 0.14 );
-		--mg-shadow-card: 0 1px 2px rgba( 0, 0, 0, 0.3 );
-		--mg-shadow-pop: 0 4px 16px rgba( 0, 0, 0, 0.5 );
-	}
-}
+	:root[data-mg-theme='auto'] {
+		--mg-link: #6ee7b7;
+		--mg-rail: #041a15;
+		--mg-rail-2: #07332a;
 
-:root[data-mg-theme='dark'] {
-	--mg-bg: #0f172a;
-	--mg-surface: #1e293b;
-	--mg-surface-2: #172033;
-	--mg-border: #334155;
-	--mg-text: #f8fafc;
-	--mg-text-muted: #94a3b8;
-	--mg-primary-soft: rgba( 16, 185, 129, 0.14 );
-	--mg-shadow-card: 0 1px 2px rgba( 0, 0, 0, 0.3 );
-	--mg-shadow-pop: 0 4px 16px rgba( 0, 0, 0, 0.5 );
+		--mg-bg: #0c1412;
+		--mg-surface: #141f1b;
+		--mg-surface-2: #1a2823;
+		--mg-border: #2a3b35;
+		--mg-text: #ecf5f1;
+		--mg-text-muted: #b1c3bc;
+		--mg-text-faint: #9db1a9;
+
+		--mg-field-bg: #0a110f;
+		--mg-field-border: #5a7a6f;
+		--mg-field-border-hover: #8aa89d;
+		--mg-focus: #6ee7b7;
+
+		--mg-chip-bg: rgba( 110, 231, 183, 0.13 );
+
+		--mg-danger: #f8a9a0;
+		--mg-danger-bg: rgba( 180, 35, 24, 0.22 );
+		--mg-warning: #edc06a;
+		--mg-warning-bg: rgba( 138, 90, 0, 0.26 );
+		--mg-success: #6ee7b7;
+		--mg-success-bg: rgba( 110, 231, 183, 0.13 );
+		--mg-info: #7cc7ea;
+
+		--mg-shadow-card: 0 1px 2px rgba( 0, 0, 0, 0.35 );
+		--mg-shadow-pop: 0 12px 32px rgba( 0, 0, 0, 0.55 );
+	}
 }

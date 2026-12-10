@@ -145,7 +145,8 @@ final class GalleryAssetService {
 	}
 
 	private function preview_signature( int $preset_id, int $preview_max ): string {
-		$preset = $preset_id > 0 ? ( new PresetRepository() )->find( $preset_id ) : ( new PresetRepository() )->default_upload_preset();
+		$repo   = new PresetRepository();
+		$preset = ( $preset_id > 0 ? $repo->find( $preset_id ) : null ) ?? $repo->effective_default();
 		$config = null !== $preset ? $preset->config : [];
 		return substr( md5( (string) wp_json_encode( [ $preset_id, $config, $preview_max ] ) ), 0, 10 );
 	}
@@ -168,7 +169,8 @@ final class GalleryAssetService {
 		if ( ! $this->make_resized( $source, $dest, $max ) ) {
 			return false;
 		}
-		$preset = $preset_id > 0 ? ( new PresetRepository() )->find( $preset_id ) : ( new PresetRepository() )->default_upload_preset();
+		$repo   = new PresetRepository();
+		$preset = ( $preset_id > 0 ? $repo->find( $preset_id ) : null ) ?? $repo->effective_default();
 		$engine = Plugin::instance()->watermark_registry()->resolve_for_mime( $mime );
 		if ( null === $preset || null === $engine ) {
 			Filesystem::delete( $dest );

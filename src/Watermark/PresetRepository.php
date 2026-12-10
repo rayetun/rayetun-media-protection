@@ -97,6 +97,40 @@ final class PresetRepository {
 		return $row ? $this->hydrate( $row ) : null;
 	}
 
+	/**
+	 * The site's default watermark: the one marked default, or else the first
+	 * one created. Used for uploads, protected downloads, gallery previews and
+	 * store downloads (unless the store picks another), so a site with a
+	 * single watermark never has to mark it as anything.
+	 */
+	public function effective_default(): ?Preset {
+		$flagged = $this->default_upload_preset();
+		if ( null !== $flagged ) {
+			return $flagged;
+		}
+		global $wpdb;
+		$table = Schema::presets_table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Trusted table name.
+		$row = $wpdb->get_row( "SELECT * FROM `{$table}` ORDER BY id ASC LIMIT 1", ARRAY_A );
+		return $row ? $this->hydrate( $row ) : null;
+	}
+
+	/** Make one watermark the default. */
+	public function set_default( int $id ): bool {
+		global $wpdb;
+		if ( null === $this->find( $id ) ) {
+			return false;
+		}
+		$this->clear_default();
+		return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			Schema::presets_table(),
+			[ 'is_default_upload' => 1 ],
+			[ 'id' => $id ],
+			[ '%d' ],
+			[ '%d' ]
+		);
+	}
+
 	private function clear_default(): void {
 		global $wpdb;
 		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

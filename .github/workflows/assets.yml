@@ -1,0 +1,29 @@
+name: Update WordPress.org assets
+
+# Syncs readme.txt and .wordpress-org/ (icons, banners, screenshots and the
+# Live Preview blueprint) to SVN without a release. The action refuses to run
+# when plugin code on main has moved past SVN trunk, so code always ships
+# through a published release (deploy.yml), never through this workflow.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'readme.txt'
+      - '.wordpress-org/**'
+
+jobs:
+  assets:
+    name: Push assets and readme
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: WordPress.org plugin asset/readme update
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: rayetun-media-protection
+          ASSETS_DIR: .wordpress-org

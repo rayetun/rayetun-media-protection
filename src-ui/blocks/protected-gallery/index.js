@@ -112,7 +112,7 @@ function Edit( { attributes, setAttributes } ) {
 	};
 
 	const presetOptions = meta
-		? [ { label: __( 'Default upload preset', 'rayetun-media-protection' ), value: '0' }, ...meta.presets.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ) ]
+		? [ { label: __( 'My default watermark', 'rayetun-media-protection' ), value: '0' }, ...meta.presets.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ) ]
 		: [];
 	const policyOptions = meta
 		? [
@@ -139,9 +139,9 @@ function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 
 				<PanelBody title={ __( 'Protection', 'rayetun-media-protection' ) } initialOpen={ false }>
-					<SelectControl __nextHasNoMarginBottom label={ __( 'Watermark preset (lightbox preview)', 'rayetun-media-protection' ) } value={ String( cfg.presetId ) } options={ presetOptions } onChange={ ( v ) => setCfg( { presetId: parseInt( v, 10 ) } ) } />
+					<SelectControl __nextHasNoMarginBottom label={ __( 'Watermark on the large preview', 'rayetun-media-protection' ) } value={ String( cfg.presetId ) } options={ presetOptions } onChange={ ( v ) => setCfg( { presetId: parseInt( v, 10 ) } ) } />
 					{ meta && meta.presets.length === 0 && cfg.presetId === 0 && (
-						<Notice status="warning" isDismissible={ false }>{ __( 'Create a watermark preset (Watermarks screen) so the large preview can be watermarked.', 'rayetun-media-protection' ) }</Notice>
+						<Notice status="warning" isDismissible={ false }>{ __( 'Design a watermark first (Media Protection → Watermarks) so the large preview can be watermarked.', 'rayetun-media-protection' ) }</Notice>
 					) }
 					<SelectControl __nextHasNoMarginBottom label={ __( 'Who can download the original', 'rayetun-media-protection' ) } value={ String( cfg.policyId ) } options={ policyOptions } onChange={ ( v ) => setCfg( { policyId: parseInt( v, 10 ) } ) } />
 				</PanelBody>

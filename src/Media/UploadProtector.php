@@ -60,7 +60,7 @@ final class UploadProtector {
 	}
 
 	private function auto_watermark( int $attachment_id, string $file, string $mime ): void {
-		$preset = ( new PresetRepository() )->default_upload_preset();
+		$preset = ( new PresetRepository() )->effective_default();
 		if ( null === $preset ) {
 			return;
 		}

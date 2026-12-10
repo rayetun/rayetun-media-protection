@@ -1,6 +1,7 @@
 <?php
 /**
- * Dashboard REST controller — stats and system health.
+ * Dashboard REST controller: stats, switch status, system check, and the
+ * guided setup ("What would you like to do?").
  *
  * @package Rayetun\MarkGuard
  */
@@ -13,7 +14,10 @@ use Rayetun\MarkGuard\Database\Schema;
 use Rayetun\MarkGuard\Plugin;
 use Rayetun\MarkGuard\Storage\Backends\LocalBackend;
 use Rayetun\MarkGuard\Support\FeatureFlags;
+use Rayetun\MarkGuard\Integration\WatermarkSettings;
 use Rayetun\MarkGuard\Support\ImagickDetector;
+use Rayetun\MarkGuard\Watermark\PresetRepository;
+use WP_REST_Request;
 use WP_REST_Response;
 
 defined( 'ABSPATH' ) || exit;
@@ -30,21 +34,190 @@ final class DashboardController extends AbstractController {
 				'permission_callback' => [ $this, 'can_manage' ],
 			]
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/setup',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'setup' ],
+				'permission_callback' => [ $this, 'can_manage' ],
+				'args'                => [
+					'goals' => [
+						'type'     => 'array',
+						'required' => true,
+						'items'    => [
+							'type' => 'string',
+							'enum' => self::GOALS,
+						],
+					],
+				],
+			]
+		);
 	}
 
+	private const GOALS = [ 'images', 'files', 'store', 'gallery' ];
+
 	public function get(): WP_REST_Response {
+		$features  = ( new FeatureFlags() )->all();
+		$repo      = new PresetRepository();
+		$default   = $repo->effective_default();
+		$dismissed = (bool) get_user_meta( get_current_user_id(), 'markguard_onboarding_dismissed', true );
+
 		return new WP_REST_Response(
 			[
 				'stats'        => $this->stats(),
 				'health'       => $this->health(),
-				'features'     => ( new FeatureFlags() )->all(),
+				'features'     => $features,
 				'integrations' => Plugin::instance()->adapter_registry()->active_ids(),
-				'onboarding'   => [
-					'dismissed' => (bool) get_user_meta( get_current_user_id(), 'markguard_onboarding_dismissed', true ),
+				'stores'       => $this->active_store_labels(),
+				'watermark'    => [
+					'count'       => $repo->count(),
+					'defaultName' => null !== $default ? $default->name : '',
+				],
+				// Offer the guided setup until it is finished or skipped. Sites
+				// that were already set up before it existed don't get it.
+				'setup'        => [
+					'done' => $dismissed || ( null !== $default && in_array( true, $features, true ) ),
 				],
 			],
 			200
 		);
+	}
+
+	/**
+	 * Switch on what each chosen goal needs and report back, in plain words,
+	 * what is now happening and what to do next.
+	 */
+	public function setup( WP_REST_Request $request ): WP_REST_Response {
+		$goals = array_values( array_intersect( self::GOALS, array_map( 'strval', (array) $request->get_param( 'goals' ) ) ) );
+		$flags = new FeatureFlags();
+		$out   = [];
+
+		// 1. One watermark everything can use. Download goals stamp who
+		//    downloaded it; on uploads those parts are left out automatically.
+		$repo    = new PresetRepository();
+		$default = $repo->effective_default();
+		if ( null === $default ) {
+			$personal = (bool) array_intersect( [ 'files', 'store' ], $goals );
+			$id       = $repo->create(
+				__( 'My watermark', 'rayetun-media-protection' ),
+				[
+					'type'      => 'text',
+					'text'      => $personal ? '© {site} · {user_email} · {date}' : '© {site}',
+					'position'  => 'bottom-right',
+					'opacity'   => 70,
+					'fontSize'  => 28,
+					'fontColor' => '#FFFFFF',
+				],
+				true
+			);
+			$default = $id > 0 ? $repo->find( $id ) : null;
+			$out[]   = $this->result(
+				__( 'Created a starter watermark', 'rayetun-media-protection' ),
+				$personal
+					? __( 'It shows your site name, and on downloads also who downloaded the file and when.', 'rayetun-media-protection' )
+					: __( 'It shows © and your site name in the bottom-right corner.', 'rayetun-media-protection' ),
+				[ 'label' => __( 'Change how it looks', 'rayetun-media-protection' ), 'route' => 'watermarks' ]
+			);
+		} else {
+			$out[] = $this->result(
+				/* translators: %s: watermark name */
+				sprintf( __( 'Using your watermark “%s”', 'rayetun-media-protection' ), $default->name ),
+				'',
+				[ 'label' => __( 'Change how it looks', 'rayetun-media-protection' ), 'route' => 'watermarks' ]
+			);
+		}
+
+		if ( in_array( 'images', $goals, true ) ) {
+			$flags->set( FeatureFlags::AUTO_WATERMARK, true );
+			$out[] = $this->result(
+				__( 'New images and PDFs you upload will be watermarked', 'rayetun-media-protection' ),
+				__( 'Files already in your Media Library are not changed. A clean backup of each new upload is kept.', 'rayetun-media-protection' )
+			);
+		}
+
+		if ( in_array( 'files', $goals, true ) ) {
+			$flags->set( FeatureFlags::PROTECTED_WATERMARK, true );
+			$out[] = $this->result(
+				__( 'Secure downloads will be stamped with who downloaded them', 'rayetun-media-protection' ),
+				__( 'Next: protect a file and share its secure link, or add a Protected Download block to a page.', 'rayetun-media-protection' ),
+				[ 'label' => __( 'Protect a file', 'rayetun-media-protection' ), 'route' => 'files' ]
+			);
+		}
+
+		if ( in_array( 'store', $goals, true ) ) {
+			( new WatermarkSettings() )->set_enabled( true );
+			$stores = $this->active_store_labels();
+			$out[]  = [] === $stores
+				? $this->result(
+					__( 'Store watermarking is switched on, but no store plugin is active', 'rayetun-media-protection' ),
+					__( 'It starts working as soon as WooCommerce, Easy Digital Downloads or Download Monitor is active.', 'rayetun-media-protection' ),
+					[ 'label' => __( 'Store settings', 'rayetun-media-protection' ), 'route' => 'settings', 'tab' => 'store' ],
+					'warn'
+				)
+				: $this->result(
+					/* translators: %s: list of store plugins */
+					sprintf( __( 'Files sold through %s will be stamped for each buyer', 'rayetun-media-protection' ), implode( ', ', $stores ) ),
+					__( 'Works for images and PDFs. Other file types are delivered unchanged.', 'rayetun-media-protection' ),
+					[ 'label' => __( 'Store settings', 'rayetun-media-protection' ), 'route' => 'settings', 'tab' => 'store' ]
+				);
+		}
+
+		if ( in_array( 'gallery', $goals, true ) ) {
+			$page_id = wp_insert_post(
+				[
+					'post_type'    => 'page',
+					'post_status'  => 'draft',
+					'post_title'   => __( 'Photo gallery', 'rayetun-media-protection' ),
+					'post_content' => '<!-- wp:markguard/protected-gallery /-->',
+				],
+				true
+			);
+			$out[] = is_wp_error( $page_id )
+				? $this->result(
+					__( 'Add a Protected Gallery block to any page', 'rayetun-media-protection' ),
+					__( 'In the block editor, search for “Protected Gallery” and choose your photos.', 'rayetun-media-protection' ),
+					null,
+					'warn'
+				)
+				: $this->result(
+					__( 'Made a draft page with a protected gallery', 'rayetun-media-protection' ),
+					__( 'Open it, choose your photos, then publish when you are ready.', 'rayetun-media-protection' ),
+					[
+						'label' => __( 'Open the draft page', 'rayetun-media-protection' ),
+						'href'  => (string) get_edit_post_link( (int) $page_id, 'raw' ),
+					]
+				);
+		}
+
+		update_user_meta( get_current_user_id(), 'markguard_onboarding_dismissed', 1 );
+
+		return new WP_REST_Response( [ 'results' => $out ], 200 );
+	}
+
+	/**
+	 * @param array<string, string>|null $link
+	 * @return array<string, mixed>
+	 */
+	private function result( string $label, string $detail = '', ?array $link = null, string $tone = 'ok' ): array {
+		return [
+			'label'  => $label,
+			'detail' => $detail,
+			'link'   => $link,
+			'tone'   => $tone,
+		];
+	}
+
+	/** @return string[] */
+	private function active_store_labels(): array {
+		$labels = [];
+		foreach ( Plugin::instance()->adapter_registry()->all() as $adapter ) {
+			if ( $adapter->is_active() ) {
+				$labels[] = $adapter->label();
+			}
+		}
+		return $labels;
 	}
 
 	/** @return array<string, int> */
@@ -64,7 +237,7 @@ final class DashboardController extends AbstractController {
 			'protectedFiles' => $protected,
 			'served7d'       => $served,
 			'blocked7d'      => $blocked,
-			'presets'        => ( new \Rayetun\MarkGuard\Watermark\PresetRepository() )->count(),
+			'presets'        => ( new PresetRepository() )->count(),
 		];
 	}
 
@@ -77,11 +250,18 @@ final class DashboardController extends AbstractController {
 		$tcpdf    = class_exists( '\\setasign\\Fpdi\\Tcpdf\\Fpdi' );
 		$cron     = (bool) wp_next_scheduled( Plugin::GC_CRON_HOOK );
 
+		$ready = __( 'Ready', 'rayetun-media-protection' );
 		return [
-			$this->row( 'image-engine', __( 'Image engine', 'rayetun-media-protection' ), $imagick || $gd, $imagick ? 'Imagick' : ( $gd ? 'GD (fallback)' : __( 'none available', 'rayetun-media-protection' ) ) ),
-			$this->row( 'pdf-engine', __( 'PDF engine', 'rayetun-media-protection' ), $tcpdf, $tcpdf ? 'TCPDF + FPDI' : __( 'not loaded', 'rayetun-media-protection' ) ),
-			$this->row( 'storage', __( 'Protected storage', 'rayetun-media-protection' ), $writable, $writable ? __( 'writable & guarded', 'rayetun-media-protection' ) : __( 'not writable', 'rayetun-media-protection' ) ),
-			$this->row( 'cron', __( 'Cleanup schedule', 'rayetun-media-protection' ), $cron, $cron ? __( 'scheduled', 'rayetun-media-protection' ) : __( 'not scheduled', 'rayetun-media-protection' ) ),
+			$this->row(
+				'image-engine',
+				__( 'Watermarking images', 'rayetun-media-protection' ),
+				$imagick || $gd,
+				/* translators: %s: name of the image library, e.g. Imagick */
+				$imagick || $gd ? sprintf( __( 'Ready (%s)', 'rayetun-media-protection' ), $imagick ? 'Imagick' : 'GD' ) : __( 'Your server has no image library. Ask your host to enable Imagick or GD.', 'rayetun-media-protection' )
+			),
+			$this->row( 'pdf-engine', __( 'Watermarking PDFs', 'rayetun-media-protection' ), $tcpdf, $tcpdf ? $ready : __( 'Not available. Try reinstalling the plugin.', 'rayetun-media-protection' ) ),
+			$this->row( 'storage', __( 'Private file storage', 'rayetun-media-protection' ), $writable, $writable ? $ready : __( 'The uploads folder cannot be written to. Ask your host to check folder permissions.', 'rayetun-media-protection' ) ),
+			$this->row( 'cron', __( 'Clearing temporary files', 'rayetun-media-protection' ), $cron, $cron ? __( 'Runs daily', 'rayetun-media-protection' ) : __( 'Not scheduled. Deactivate and reactivate the plugin to fix this.', 'rayetun-media-protection' ) ),
 		];
 	}
 

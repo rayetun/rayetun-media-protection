@@ -37,7 +37,7 @@ export default function GalleryDefaults() {
 	const set = ( patch ) => setCfg( { ...cfg, ...patch } );
 	const setN = ( key, patch ) => setCfg( { ...cfg, [ key ]: { ...cfg[ key ], ...patch } } );
 
-	const presetOptions = [ { label: __( 'Default upload preset', 'rayetun-media-protection' ), value: '0' }, ...meta.presets.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ) ];
+	const presetOptions = [ { label: __( 'My default watermark', 'rayetun-media-protection' ), value: '0' }, ...meta.presets.map( ( p ) => ( { label: p.name, value: String( p.id ) } ) ) ];
 	const policyOptions = [
 		{ label: __( 'Everyone', 'rayetun-media-protection' ), value: '-1' },
 		{ label: __( 'Logged-in users', 'rayetun-media-protection' ), value: '0' },
@@ -79,7 +79,7 @@ export default function GalleryDefaults() {
 				<ColorPalette value={ cfg.accent } onChange={ ( v ) => set( { accent: v || '#059669' } ) } />
 			</div>
 
-			<SelectControl __nextHasNoMarginBottom label={ __( 'Watermark preset (lightbox preview)', 'rayetun-media-protection' ) } value={ String( cfg.presetId ) } options={ presetOptions } onChange={ ( v ) => set( { presetId: parseInt( v, 10 ) } ) } />
+			<SelectControl __nextHasNoMarginBottom label={ __( 'Watermark on the large preview', 'rayetun-media-protection' ) } value={ String( cfg.presetId ) } options={ presetOptions } onChange={ ( v ) => set( { presetId: parseInt( v, 10 ) } ) } />
 			<SelectControl __nextHasNoMarginBottom label={ __( 'Who can download the original', 'rayetun-media-protection' ) } value={ String( cfg.policyId ) } options={ policyOptions } onChange={ ( v ) => set( { policyId: parseInt( v, 10 ) } ) } />
 
 			<ToggleControl __nextHasNoMarginBottom label={ __( 'Lightbox: show image title', 'rayetun-media-protection' ) } checked={ cfg.lightbox.showTitle } onChange={ ( v ) => setN( 'lightbox', { showTitle: v } ) } />
