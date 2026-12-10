@@ -123,8 +123,13 @@
 	display: flex;
 	flex-direction: column;
 	gap: 22px;
-	/* Stays in view while the page scrolls, so the theme switch and Support
-	   link are always reachable. */
+	/* Behaves like the WordPress menu beside it: by default it scrolls with
+	   the page, and stays in view only when WordPress keeps its own menu in
+	   view (body.sticky-menu, set by WordPress when its menu fits the screen).
+	   Otherwise the two menus would move differently. */
+	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
+}
+body.sticky-menu .mg-sidebar {
 	position: sticky;
 	top: var( --mg-adminbar-h, 32px );
 	height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
@@ -132,6 +137,14 @@
 }
 .mg-app {
 	align-items: start;
+	/* Continues the rail colour below the sidebar on long pages. */
+	background-image: linear-gradient( var( --mg-rail-2 ), var( --mg-rail-2 ) );
+	background-size: var( --mg-sidebar-w ) 100%;
+	background-repeat: no-repeat;
+	background-position: left top;
+}
+.rtl .mg-app {
+	background-position: right top;
 }
 .mg-main {
 	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
@@ -863,7 +876,10 @@
 	font-weight: 700;
 	box-shadow: none;
 }
-#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item::after {
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item::after,
+#markguard-admin-app .mg-tabs .components-tab-panel__tabs-item::before {
+	/* WordPress 7.2+ paints a light hover box in ::before, which turned the
+	   tab white on the dark theme. Our own hover and focus styles replace it. */
 	display: none;
 }
 #markguard-admin-app .mg-tabs .components-tab-panel__tabs-item:hover {
@@ -1993,6 +2009,7 @@
 @media ( max-width: 960px ) {
 	.mg-app {
 		grid-template-columns: var( --mg-sidebar-w-collapsed ) minmax( 0, 1fr );
+		background-size: var( --mg-sidebar-w-collapsed ) 100%;
 	}
 	.mg-brand {
 		justify-content: center;
