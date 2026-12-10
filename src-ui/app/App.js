@@ -29,6 +29,11 @@ export default function App() {
 			return;
 		}
 		setAnnounce( active.label );
+		// The main column is its own scroll area; start each screen at the top.
+		const main = document.getElementById( 'mg-main' );
+		if ( main ) {
+			main.scrollTop = 0;
+		}
 		const heading = document.querySelector( '#mg-main h1' );
 		if ( heading ) {
 			heading.setAttribute( 'tabindex', '-1' );

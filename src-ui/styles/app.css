@@ -123,31 +123,88 @@
 	display: flex;
 	flex-direction: column;
 	gap: 22px;
-	/* Behaves like the WordPress menu beside it: by default it scrolls with
-	   the page, and stays in view only when WordPress keeps its own menu in
-	   view (body.sticky-menu, set by WordPress when its menu fits the screen).
-	   Otherwise the two menus would move differently. */
 	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
-}
-body.sticky-menu .mg-sidebar {
-	position: sticky;
-	top: var( --mg-adminbar-h, 32px );
-	height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
-	overflow-y: auto;
 }
 .mg-app {
 	align-items: start;
-	/* Continues the rail colour below the sidebar on long pages. */
-	background-image: linear-gradient( var( --mg-rail-2 ), var( --mg-rail-2 ) );
-	background-size: var( --mg-sidebar-w ) 100%;
-	background-repeat: no-repeat;
-	background-position: left top;
-}
-.rtl .mg-app {
-	background-position: right top;
 }
 .mg-main {
 	min-height: calc( 100vh - var( --mg-adminbar-h, 32px ) );
+}
+
+/* Desktop: the screen is a fixed panel beside the WordPress menu (as the
+   block editor does). The page itself does not scroll; only the main column
+   does, so both menus stay where they are. Admin notices are moved by
+   WordPress to after .wp-header-end, at the top of the panel. */
+@media screen and ( min-width: 783px ) {
+	/* The page only scrolls when the WordPress menu is taller than the
+	   window (so its last items can be reached). Hide that page scrollbar
+	   so only the main column's scrollbar shows; the wheel and keyboard
+	   still reach the menu. This stylesheet loads on our screen only. */
+	html {
+		scrollbar-width: none;
+	}
+	html::-webkit-scrollbar {
+		display: none;
+	}
+	.wrap.markguard-wrap {
+		position: fixed;
+		top: var( --mg-adminbar-h, 32px );
+		bottom: 0;
+		inset-inline-start: 160px;
+		inset-inline-end: 0;
+		display: flex;
+		flex-direction: column;
+		background: var( --mg-bg );
+	}
+	body.folded .wrap.markguard-wrap {
+		inset-inline-start: 36px;
+	}
+	.wrap.markguard-wrap > .wp-header-end {
+		display: none;
+	}
+	.wrap.markguard-wrap > .notice,
+	.wrap.markguard-wrap > .error,
+	.wrap.markguard-wrap > .updated,
+	.wrap.markguard-wrap > .update-nag {
+		flex: none;
+		margin: 10px 20px;
+	}
+	#markguard-admin-app {
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+	#markguard-admin-app .mg-app {
+		height: 100%;
+		min-height: 0;
+		align-items: stretch;
+	}
+	#markguard-admin-app .mg-sidebar {
+		height: auto;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	#markguard-admin-app .mg-main {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+}
+/* Phones: WordPress hides its menu, so the page scrolls as normal and the
+   icon rail stays in view beside it. */
+@media screen and ( max-width: 782px ) {
+	#markguard-admin-app .mg-sidebar {
+		position: sticky;
+		top: var( --mg-adminbar-h, 46px );
+		height: calc( 100vh - var( --mg-adminbar-h, 46px ) );
+		min-height: 0;
+		overflow-y: auto;
+	}
+}
+@media screen and ( min-width: 783px ) and ( max-width: 960px ) {
+	body.auto-fold .wrap.markguard-wrap {
+		inset-inline-start: 36px;
+	}
 }
 .mg-brand {
 	display: flex;
@@ -2009,7 +2066,6 @@ body.sticky-menu .mg-sidebar {
 @media ( max-width: 960px ) {
 	.mg-app {
 		grid-template-columns: var( --mg-sidebar-w-collapsed ) minmax( 0, 1fr );
-		background-size: var( --mg-sidebar-w-collapsed ) 100%;
 	}
 	.mg-brand {
 		justify-content: center;

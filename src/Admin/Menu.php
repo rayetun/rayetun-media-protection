@@ -48,6 +48,9 @@ final class Menu {
 	 */
 	public function render_page(): void {
 		echo '<div class="wrap markguard-wrap">';
+		// WordPress moves admin notices to just after this marker, so they show
+		// at the top of our screen instead of behind it.
+		echo '<hr class="wp-header-end">';
 		echo '<div id="markguard-admin-app">';
 		echo '<noscript>' . esc_html__( 'RayEtun Media Protection requires JavaScript to manage its settings.', 'rayetun-media-protection' ) . '</noscript>';
 		echo '</div>';
