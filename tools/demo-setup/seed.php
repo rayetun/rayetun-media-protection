@@ -723,7 +723,7 @@ header.wp-block-template-part{position:sticky;top:0;z-index:60}
 .rmp-window{overflow:hidden;border:1px solid var(--rmp-line);border-radius:22px;background:#fff;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 50px 90px -50px rgba(4,47,36,.5),0 20px 40px -30px rgba(4,47,36,.25)}
 .rmp-window>*{margin:0!important}
 .rmp-window__bar{padding:.85rem 1.25rem;background:linear-gradient(180deg,#06291f,#03140f);color:#fff;align-items:center!important;justify-content:flex-start!important;gap:14px!important;flex-wrap:nowrap!important}
-.rmp-window__bar::before{content:"";flex:0 0 auto;width:11px;height:11px;margin-right:34px;border-radius:50%;background:#ff5f57;box-shadow:17px 0 0 #febc2e,34px 0 0 #28c840}
+.rmp-window__bar::before{content:"";flex:0 0 auto;width:30px;height:30px;border-radius:9px;background-color:rgba(110,231,183,.12);background-repeat:no-repeat;background-position:center;background-size:16px;box-shadow:inset 0 0 0 1px rgba(110,231,183,.28)}
 .rmp-window__title{margin:0;font-weight:700;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rmp-window__bar .rmp-pill{margin-left:auto!important}
 .rmp-window__body{padding:clamp(1.1rem,3vw,2.25rem)}
@@ -829,6 +829,18 @@ CSS;
 	foreach ( $icons as $i => $paths ) {
 		$svg  = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" . $paths . '</svg>';
 		$css .= "\n.rmp-feature:nth-child(" . ( $i + 1 ) . ')::before{background-image:url("data:image/svg+xml,' . rawurlencode( $svg ) . '"),linear-gradient(135deg,#10b981,#047857 60%,#065f46)}';
+	}
+
+	// Window bars: a small icon tile naming what the frame holds.
+	$frames = [
+		'gallery'   => $icons[0],
+		'downloads' => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/>',
+		'library'   => $icons[1],
+		'dashboard' => $icons[4],
+	];
+	foreach ( $frames as $section => $paths ) {
+		$svg  = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ee7b7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" . $paths . '</svg>';
+		$css .= "\n#" . $section . ' .rmp-window__bar::before{background-image:url("data:image/svg+xml,' . str_replace( '%2523', '%23', rawurlencode( $svg ) ) . '")}';
 	}
 
 	wp_update_custom_css_post( $face . "\n" . $css );
