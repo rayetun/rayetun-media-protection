@@ -118,6 +118,7 @@ export default function Dashboard() {
 	const [ notice, setNotice ] = useState( null );
 	const [ confirmProtect, setConfirmProtect ] = useState( false );
 	const [ showSetup, setShowSetup ] = useState( false );
+	const [ rechecking, setRechecking ] = useState( false );
 
 	// Only the first load decides whether to offer the setup; later refreshes
 	// (after setup or a change) just update the numbers and switches.
@@ -145,6 +146,33 @@ export default function Dashboard() {
 			setNotice( __( 'Could not save that change.', 'rayetun-media-protection' ) );
 		} finally {
 			setBusyKey( null );
+		}
+	};
+
+	// The clipboard API only exists on HTTPS (and localhost); elsewhere the
+	// rule can still be selected and copied by hand.
+	const canCopy = typeof window !== 'undefined' && window.isSecureContext && !! window.navigator?.clipboard;
+
+	const copyFix = async ( text ) => {
+		try {
+			await window.navigator.clipboard.writeText( text );
+			setNotice( __( 'Copied.', 'rayetun-media-protection' ) );
+		} catch ( err ) {
+			setNotice( __( 'Could not copy. Select the line and copy it instead.', 'rayetun-media-protection' ) );
+		}
+	};
+
+	const recheckFolder = async () => {
+		setRechecking( true );
+		try {
+			const res = await mgFetch( '/dashboard/folder-check', { method: 'POST' } );
+			setData( ( d ) => ( { ...d, health: res.health } ) );
+			const row = res.health.find( ( r ) => r.id === 'folder' );
+			setNotice( row?.status === 'ok' ? __( 'The private folder is locked.', 'rayetun-media-protection' ) : __( 'The private folder is still not locked.', 'rayetun-media-protection' ) );
+		} catch ( err ) {
+			setNotice( __( 'Could not run the check.', 'rayetun-media-protection' ) );
+		} finally {
+			setRechecking( false );
 		}
 	};
 
@@ -273,6 +301,23 @@ export default function Dashboard() {
 											{ row.status === 'ok' ? __( '(working)', 'rayetun-media-protection' ) : __( '(needs attention)', 'rayetun-media-protection' ) }
 										</span>
 									</span>
+									{ row.fix && (
+										<div className="mg-health__fix">
+											<code className="mg-health__code">{ row.fix }</code>
+											<div className="mg-health__actions">
+												{ canCopy && (
+													<Button variant="secondary" size="compact" onClick={ () => copyFix( row.fix ) }>
+														{ __( 'Copy', 'rayetun-media-protection' ) }
+													</Button>
+												) }
+												{ row.recheck && (
+													<Button variant="secondary" size="compact" isBusy={ rechecking } disabled={ rechecking } onClick={ recheckFolder }>
+														{ __( 'Check again', 'rayetun-media-protection' ) }
+													</Button>
+												) }
+											</div>
+										</div>
+									) }
 								</li>
 							) ) }
 						</ul>

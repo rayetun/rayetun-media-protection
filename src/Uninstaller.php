@@ -40,6 +40,7 @@ final class Uninstaller {
 		delete_option( 'markguard_library_defaults' );
 		delete_option( 'markguard_log_retention_days' );
 		delete_option( 'markguard_backups_renamed' );
+		delete_option( 'markguard_folder_check' );
 
 		delete_metadata( 'user', 0, 'markguard_onboarding_dismissed', '', true );
 		delete_metadata( 'user', 0, 'markguard_theme', '', true );

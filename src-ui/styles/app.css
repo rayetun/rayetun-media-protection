@@ -865,6 +865,35 @@
 	color: var( --mg-text-muted );
 	font-size: 13.5px;
 }
+.mg-health__row {
+	flex-wrap: wrap;
+}
+.mg-health__row:has( .mg-health__fix ) .mg-health__detail {
+	flex: 1 1 320px;
+	text-align: start;
+}
+.mg-health__fix {
+	flex-basis: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.mg-health__code {
+	flex: 1 1 320px;
+	padding: 8px 10px;
+	border: 1px solid var( --mg-border );
+	border-radius: var( --mg-radius-input );
+	background: var( --mg-surface-2 );
+	color: inherit;
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+.mg-health__actions {
+	display: flex;
+	gap: 8px;
+}
 
 /* ========================================================================
    Sub-tabs (Protected Files: Files / Who can download) and TabPanel

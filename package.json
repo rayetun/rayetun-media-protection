@@ -1,6 +1,6 @@
 {
 	"name": "markguard",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"description": "Watermark images and PDFs, protect downloadable files, and control who can access them.",
 	"author": "Ray Etun",
 	"license": "GPL-2.0-or-later",

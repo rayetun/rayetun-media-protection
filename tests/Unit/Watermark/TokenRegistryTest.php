@@ -35,13 +35,32 @@ final class TokenRegistryTest extends TestCase {
 		$this->assertSame( 'Licensed to jane@example.com (order 42)', $result );
 	}
 
-	public function test_empty_context_uses_safe_defaults(): void {
+	public function test_downloader_with_missing_fields_uses_safe_defaults(): void {
 		$registry = $this->registry();
-		$context  = Context::empty();
+		$context  = new Context( user_id: 0 ); // A logged-out visitor: a download, but no details.
 		$this->assertSame( 'guest', $registry->resolve( '{user_email}', $context ) );
 		$this->assertSame( '0', $registry->resolve( '{user_id}', $context ) );
 		$this->assertSame( '0.0.0.0', $registry->resolve( '{user_ip}', $context ) );
 		$this->assertSame( '0', $registry->resolve( '{order_id}', $context ) );
+	}
+
+	public function test_empty_context_drops_per_download_tokens(): void {
+		$registry = $this->registry();
+		$context  = Context::empty(); // An upload or gallery preview: no downloader at all.
+		$this->assertSame( '', $registry->resolve( '{user_email}', $context ) );
+		$this->assertSame( '', $registry->resolve( '{order_id}', $context ) );
+	}
+
+	public function test_empty_context_drops_token_with_its_separator(): void {
+		$registry = new TokenRegistry();
+		$registry->register_defaults();
+		$registry->add( '{site}', static fn( Context $c ): string => 'example.com' );
+
+		$this->assertSame( '© example.com', $registry->resolve( '© {site} · {user_email}', Context::empty() ) );
+		$this->assertSame(
+			'© example.com · ann@example.com',
+			$registry->resolve( '© {site} · {user_email}', new Context( user_email: 'ann@example.com' ) )
+		);
 	}
 
 	public function test_unknown_token_is_left_untouched(): void {

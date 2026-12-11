@@ -5,7 +5,7 @@ Tags:              watermark, pdf watermark, image protection, download protecti
 Requires at least: 6.7
 Tested up to:      7.2
 Requires PHP:      8.0
-Stable tag:        1.1.0
+Stable tag:        1.1.1
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -165,7 +165,7 @@ WooCommerce, Easy Digital Downloads, and Download Monitor are supported out of t
 
 = 🔐 Where are protected files stored? =
 
-In a private folder, `wp-content/uploads/markguard-protected/`, under random file names. The plugin adds rules that block direct visits on Apache, LiteSpeed and IIS. Nginx ignores those rules, so on Nginx add `location ^~ /wp-content/uploads/markguard-protected/ { deny all; }` to your server block. Files are only sent through RayEtun Media Protection's download handler, which checks access on every request.
+In a private folder, `wp-content/uploads/markguard-protected/`, under random file names. The plugin adds rules that block direct visits on Apache, LiteSpeed and IIS. Nginx ignores those rules, so on Nginx add `location ^~ /wp-content/uploads/markguard-protected/ { deny all; }` to your server block. The Dashboard's **System check** tells you whether the folder is locked, and shows the line to add if it is not. Files are only sent through RayEtun Media Protection's download handler, which checks access on every request.
 
 = 🧱 How do the Protected Gallery and download blocks work? =
 
@@ -214,6 +214,10 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 
 == Changelog ==
 
+= 1.1.1 =
+* New: the Dashboard's System check now tests whether files in the private folder can be opened directly by their address, which is usual on Nginx. If they can, it shows the exact line to add to your server, and a **Check again** button.
+* Fixed: Download Monitor downloads are now watermarked. Earlier versions listened for the wrong Download Monitor hook, so files were sent without a watermark.
+
 = 1.1.0 =
 * New: guided setup. The Dashboard asks what you want to do and switches on exactly what that needs, then tells you the next step.
 * New: watermark protected downloads. Every image or PDF downloaded through a secure link can be stamped with your watermark and who downloaded it.
@@ -252,6 +256,9 @@ Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/r
 * Clean uninstall — all tables, options, capabilities, cron events, and the protected-uploads directory removed on delete.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Download Monitor downloads are now watermarked, and the Dashboard tells you if your private folder can be opened directly (common on Nginx).
 
 = 1.1.0 =
 Guided setup, watermarked secure downloads, one default watermark, Restore original for watermarked uploads, a simpler six-screen menu and a refreshed, easier admin.

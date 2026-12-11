@@ -13,6 +13,7 @@ namespace Rayetun\MarkGuard\Admin\Rest;
 use Rayetun\MarkGuard\Database\Schema;
 use Rayetun\MarkGuard\Plugin;
 use Rayetun\MarkGuard\Storage\Backends\LocalBackend;
+use Rayetun\MarkGuard\Storage\FolderExposureCheck;
 use Rayetun\MarkGuard\Support\FeatureFlags;
 use Rayetun\MarkGuard\Integration\WatermarkSettings;
 use Rayetun\MarkGuard\Support\ImagickDetector;
@@ -31,6 +32,16 @@ final class DashboardController extends AbstractController {
 			[
 				'methods'             => 'GET',
 				'callback'            => [ $this, 'get' ],
+				'permission_callback' => [ $this, 'can_manage' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/dashboard/folder-check',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'recheck_folder' ],
 				'permission_callback' => [ $this, 'can_manage' ],
 			]
 		);
@@ -83,6 +94,12 @@ final class DashboardController extends AbstractController {
 			],
 			200
 		);
+	}
+
+	/** Run the private-folder check again and return the refreshed system check. */
+	public function recheck_folder(): WP_REST_Response {
+		( new FolderExposureCheck() )->run();
+		return new WP_REST_Response( [ 'health' => $this->health() ], 200 );
 	}
 
 	/**
@@ -261,8 +278,36 @@ final class DashboardController extends AbstractController {
 			),
 			$this->row( 'pdf-engine', __( 'Watermarking PDFs', 'rayetun-media-protection' ), $tcpdf, $tcpdf ? $ready : __( 'Not available. Try reinstalling the plugin.', 'rayetun-media-protection' ) ),
 			$this->row( 'storage', __( 'Private file storage', 'rayetun-media-protection' ), $writable, $writable ? $ready : __( 'The uploads folder cannot be written to. Ask your host to check folder permissions.', 'rayetun-media-protection' ) ),
+			$this->folder_row(),
 			$this->row( 'cron', __( 'Clearing temporary files', 'rayetun-media-protection' ), $cron, $cron ? __( 'Runs daily', 'rayetun-media-protection' ) : __( 'Not scheduled. Deactivate and reactivate the plugin to fix this.', 'rayetun-media-protection' ) ),
 		];
+	}
+
+	/**
+	 * Whether files in the private folder can be opened directly by address.
+	 *
+	 * @return array{id:string,label:string,status:string,detail:string,fix?:string,recheck?:bool}
+	 */
+	private function folder_row(): array {
+		$check  = new FolderExposureCheck();
+		$result = $check->result();
+		$label  = __( 'Private folder locked', 'rayetun-media-protection' );
+
+		if ( FolderExposureCheck::BLOCKED === $result['status'] ) {
+			return $this->row( 'folder', $label, true, __( 'Files cannot be opened directly', 'rayetun-media-protection' ) );
+		}
+
+		$row = $this->row(
+			'folder',
+			$label,
+			false,
+			FolderExposureCheck::EXPOSED === $result['status']
+				? __( 'Anyone with a file’s exact address can open it, because your server ignores the folder’s rules. This is usual on Nginx. Add this line to your site’s server block (or ask your host to), then check again:', 'rayetun-media-protection' )
+				: __( 'Could not check, because your site did not answer a test request from itself. If your server runs Nginx, add this line to your site’s server block to be safe:', 'rayetun-media-protection' )
+		);
+		$row['fix']     = $check->nginx_rule();
+		$row['recheck'] = true;
+		return $row;
 	}
 
 	/** @return array{id:string,label:string,status:string,detail:string} */

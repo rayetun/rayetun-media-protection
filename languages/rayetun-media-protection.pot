@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: RayEtun Media Protection - Watermark and File Access Control 1.1.0\n"
+"Project-Id-Version: RayEtun Media Protection - Watermark and File Access Control 1.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rayetun-media-protection\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T17:23:03+00:00\n"
+"POT-Creation-Date: 2026-12-11T02:49:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: rayetun-media-protection\n"
@@ -91,149 +91,165 @@ msgstr ""
 msgid "Not a valid attachment."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:104
+#: src/Admin/Rest/DashboardController.php:121
 #: build/index.js:4
 msgid "My watermark"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:117
+#: src/Admin/Rest/DashboardController.php:134
 msgid "Created a starter watermark"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:119
+#: src/Admin/Rest/DashboardController.php:136
 msgid "It shows your site name, and on downloads also who downloaded the file and when."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:120
+#: src/Admin/Rest/DashboardController.php:137
 msgid "It shows © and your site name in the bottom-right corner."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:121
-#: src/Admin/Rest/DashboardController.php:128
+#: src/Admin/Rest/DashboardController.php:138
+#: src/Admin/Rest/DashboardController.php:145
 msgid "Change how it looks"
 msgstr ""
 
 #. translators: %s: watermark name
-#: src/Admin/Rest/DashboardController.php:126
+#: src/Admin/Rest/DashboardController.php:143
 #, php-format
 msgid "Using your watermark “%s”"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:135
+#: src/Admin/Rest/DashboardController.php:152
 msgid "New images and PDFs you upload will be watermarked"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:136
+#: src/Admin/Rest/DashboardController.php:153
 msgid "Files already in your Media Library are not changed. A clean backup of each new upload is kept."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:143
+#: src/Admin/Rest/DashboardController.php:160
 msgid "Secure downloads will be stamped with who downloaded them"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:144
+#: src/Admin/Rest/DashboardController.php:161
 msgid "Next: protect a file and share its secure link, or add a Protected Download block to a page."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:145
+#: src/Admin/Rest/DashboardController.php:162
 #: build/index.js:4
 msgid "Protect a file"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:154
+#: src/Admin/Rest/DashboardController.php:171
 msgid "Store watermarking is switched on, but no store plugin is active"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:155
+#: src/Admin/Rest/DashboardController.php:172
 msgid "It starts working as soon as WooCommerce, Easy Digital Downloads or Download Monitor is active."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:156
-#: src/Admin/Rest/DashboardController.php:163
+#: src/Admin/Rest/DashboardController.php:173
+#: src/Admin/Rest/DashboardController.php:180
 #: build/index.js:3
 msgid "Store settings"
 msgstr ""
 
 #. translators: %s: list of store plugins
-#: src/Admin/Rest/DashboardController.php:161
+#: src/Admin/Rest/DashboardController.php:178
 #, php-format
 msgid "Files sold through %s will be stamped for each buyer"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:162
+#: src/Admin/Rest/DashboardController.php:179
 #: build/index.js:12
 msgid "Works for images and PDFs. Other file types are delivered unchanged."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:172
+#: src/Admin/Rest/DashboardController.php:189
 msgid "Photo gallery"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:179
+#: src/Admin/Rest/DashboardController.php:196
 msgid "Add a Protected Gallery block to any page"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:180
+#: src/Admin/Rest/DashboardController.php:197
 msgid "In the block editor, search for “Protected Gallery” and choose your photos."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:185
+#: src/Admin/Rest/DashboardController.php:202
 msgid "Made a draft page with a protected gallery"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:186
+#: src/Admin/Rest/DashboardController.php:203
 msgid "Open it, choose your photos, then publish when you are ready."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:188
+#: src/Admin/Rest/DashboardController.php:205
 msgid "Open the draft page"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:253
+#: src/Admin/Rest/DashboardController.php:270
 msgid "Ready"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:257
+#: src/Admin/Rest/DashboardController.php:274
 msgid "Watermarking images"
 msgstr ""
 
 #. translators: %s: name of the image library, e.g. Imagick
-#: src/Admin/Rest/DashboardController.php:260
+#: src/Admin/Rest/DashboardController.php:277
 #, php-format
 msgid "Ready (%s)"
 msgstr ""
 
 #. translators: %s: name of the image library, e.g. Imagick
-#: src/Admin/Rest/DashboardController.php:260
+#: src/Admin/Rest/DashboardController.php:277
 msgid "Your server has no image library. Ask your host to enable Imagick or GD."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:262
+#: src/Admin/Rest/DashboardController.php:279
 msgid "Watermarking PDFs"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:262
+#: src/Admin/Rest/DashboardController.php:279
 msgid "Not available. Try reinstalling the plugin."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:263
+#: src/Admin/Rest/DashboardController.php:280
 msgid "Private file storage"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:263
+#: src/Admin/Rest/DashboardController.php:280
 msgid "The uploads folder cannot be written to. Ask your host to check folder permissions."
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:264
+#: src/Admin/Rest/DashboardController.php:282
 msgid "Clearing temporary files"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:264
+#: src/Admin/Rest/DashboardController.php:282
 msgid "Runs daily"
 msgstr ""
 
-#: src/Admin/Rest/DashboardController.php:264
+#: src/Admin/Rest/DashboardController.php:282
 msgid "Not scheduled. Deactivate and reactivate the plugin to fix this."
+msgstr ""
+
+#: src/Admin/Rest/DashboardController.php:294
+msgid "Private folder locked"
+msgstr ""
+
+#: src/Admin/Rest/DashboardController.php:297
+msgid "Files cannot be opened directly"
+msgstr ""
+
+#: src/Admin/Rest/DashboardController.php:305
+msgid "Anyone with a file’s exact address can open it, because your server ignores the folder’s rules. This is usual on Nginx. Add this line to your site’s server block (or ask your host to), then check again:"
+msgstr ""
+
+#: src/Admin/Rest/DashboardController.php:306
+msgid "Could not check, because your site did not answer a test request from itself. If your server runs Nginx, add this line to your site’s server block to be safe:"
 msgstr ""
 
 #: src/Admin/Rest/FilesController.php:121
@@ -1251,6 +1267,7 @@ msgid "Copied!"
 msgstr ""
 
 #: build/index.js:4
+#: build/index.js:13
 msgid "Copy"
 msgstr ""
 
@@ -1875,6 +1892,18 @@ msgid "Could not save that change."
 msgstr ""
 
 #: build/index.js:13
+msgid "The private folder is locked."
+msgstr ""
+
+#: build/index.js:13
+msgid "The private folder is still not locked."
+msgstr ""
+
+#: build/index.js:13
+msgid "Could not run the check."
+msgstr ""
+
+#: build/index.js:13
 msgid "Watermark your media, keep files private, and see what is being downloaded."
 msgstr ""
 
@@ -1926,6 +1955,18 @@ msgstr ""
 
 #: build/index.js:13
 msgid "(working)"
+msgstr ""
+
+#: build/index.js:13
+msgid "Copied."
+msgstr ""
+
+#: build/index.js:13
+msgid "Could not copy. Select the line and copy it instead."
+msgstr ""
+
+#: build/index.js:13
+msgid "Check again"
 msgstr ""
 
 #: build/index.js:13

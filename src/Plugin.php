@@ -266,6 +266,8 @@ final class Plugin {
 	private function register_gc_cron(): void {
 		add_action( self::GC_CRON_HOOK, [ PersonalizedFileService::class, 'gc' ] );
 		add_action( self::GC_CRON_HOOK, [ \Rayetun\MarkGuard\Database\LogPruner::class, 'prune' ] );
+		// Re-check daily that the private folder cannot be opened directly.
+		add_action( self::GC_CRON_HOOK, [ \Rayetun\MarkGuard\Storage\FolderExposureCheck::class, 'refresh' ] );
 		if ( ! wp_next_scheduled( self::GC_CRON_HOOK ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::GC_CRON_HOOK );
 		}
